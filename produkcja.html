@@ -167,6 +167,7 @@ input.etbl-inp:not([type="checkbox"]):not([type="radio"]):not([type="color"]):no
 .etbl-agr{font-family:var(--mono);font-size:11px;color:var(--blue)}
 .etbl-sub-btn{font-family:var(--mono);font-size:9px;letter-spacing:.05em;padding:2px 6px;border-radius:4px;border:1px solid var(--border2);background:none;color:var(--text3);cursor:pointer;white-space:nowrap;transition:all .15s;flex-shrink:0}
 .etbl-sub-btn:hover{color:var(--teal);border-color:rgba(10,122,74,.4);background:rgba(10,122,74,.08)}
+.etbl-inp[readonly]{color:var(--text3);background:rgba(0,0,0,.025);cursor:default}
 .exp-thead th{font-family:var(--mono);font-size:8px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);text-align:left;font-weight:500;padding:0 6px 4px 0}
 .tt-notes-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .notes-textarea{width:100%;min-height:240px;background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:11px;line-height:1.6;padding:9px 11px;border-radius:6px;outline:none;resize:vertical;transition:border-color .15s}
@@ -548,6 +549,18 @@ function selectShow(id){
 /* ─── EXPENSE EXCEL MANAGER ─── */
 function _expRowId(){return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
 
+/* Kwota głównego kosztu = suma jego podkosztów, jeśli jakieś ma (mutuje row.amount, żeby
+   zostało zapamiętane gdy ostatni podkoszt zniknie). Dla wiersza bez podkosztów — jego własna kwota. */
+function expAmount(rows,row){
+  const kids=rows.filter(r=>r.parentRowId===row.rowId);
+  if(kids.length){
+    const sum=kids.reduce((a,k)=>a+(parseFloat(k.amount)||0),0);
+    row.amount=sum;
+    return sum;
+  }
+  return parseFloat(row.amount)||0;
+}
+
 function initExpLocal(showId){
   /* Preserve unsaved edits when re-opening / re-rendering same show */
   if(_expShowId===showId && _expDirty) return;
@@ -583,11 +596,13 @@ function buildExpTableHTML(cat){
   const rows=_expLocal[cat]||[];
   return '<table class="exp-table"><thead><tr class="exp-thead"><th></th><th style="width:80px">Koszt</th><th style="width:80px">Uzgodniony</th><th style="width:76px"></th><th style="width:72px"></th><th style="width:24px"></th></tr></thead><tbody>'
     +rows.map(r=>{
-      const hasData=r.name||r.amount||r.agreedAmount;
       const isChild=!!r.parentRowId;
+      const hasKids=!isChild&&rows.some(x=>x.parentRowId===r.rowId);
+      const amtVal=hasKids?(expAmount(rows,r)||''):(r.amount||'');
+      const hasData=r.name||r.amount||r.agreedAmount;
       return '<tr data-row-id="'+r.rowId+'" data-cat="'+cat+'" class="'+(isChild?'exp-child ':'')+(r.deduction?'deducted':'')+'">'+
         '<td><div>'+(isChild?'<span class="exp-sub-arrow">↳</span>':'')+'<input class="etbl-inp ename" data-row-id="'+r.rowId+'" data-cat="'+cat+'" value="'+esc(r.name||'')+'" placeholder="'+(isChild?'Podkoszt…':'Nazwa wydatku')+'"></div></td>'+
-        '<td style="width:80px"><input class="etbl-inp eamt etbl-amt" data-row-id="'+r.rowId+'" data-cat="'+cat+'" type="number" value="'+(r.amount||'')+'" placeholder="PLN"></td>'+
+        '<td style="width:80px"><input class="etbl-inp eamt etbl-amt" data-row-id="'+r.rowId+'" data-cat="'+cat+'" type="number" value="'+amtVal+'" placeholder="PLN"'+(hasKids?' readonly title="Suma podkosztów poniżej — edytuj je, nie tę kwotę">':'>')+'</td>'+
         '<td style="width:80px">'+(isChild?'':'<input class="etbl-inp eagr etbl-agr" data-row-id="'+r.rowId+'" data-cat="'+cat+'" type="number" value="'+(r.agreedAmount||'')+'" placeholder="PLN">')+'</td>'+
         '<td style="width:76px;padding:0 4px"><button class="etbl-ded-btn'+(r.deduction?' active':'')+'" data-row-id="'+r.rowId+'" data-cat="'+cat+'">Deduction</button></td>'+
         '<td style="width:72px;padding:0 4px">'+(isChild?'':'<button class="etbl-sub-btn" data-row-id="'+r.rowId+'" data-cat="'+cat+'" title="Dodaj podkoszt" style="'+(hasData?'':'visibility:hidden')+'">+ podkoszt</button>')+'</td>'+
@@ -604,8 +619,8 @@ function rerenderExpenses(show){
   const sumEl=document.getElementById('exp-total');
   if(!prodEl||!hospEl)return;
   initExpLocal(show.id);
-  const prodSum=allExps.filter(e=>e.showId===show.id&&e.category==='production').reduce((a,e)=>a+(+e.amount||0),0);
-  const hospSum=allExps.filter(e=>e.showId===show.id&&e.category==='hospitality').reduce((a,e)=>a+(+e.amount||0),0);
+  const prodSum=allExps.filter(e=>e.showId===show.id&&e.category==='production'&&!e.parentId).reduce((a,e)=>a+(+e.amount||0),0);
+  const hospSum=allExps.filter(e=>e.showId===show.id&&e.category==='hospitality'&&!e.parentId).reduce((a,e)=>a+(+e.amount||0),0);
   prodEl.innerHTML=buildExpTableHTML('production');
   hospEl.innerHTML=buildExpTableHTML('hospitality');
   if(sumEl)sumEl.textContent=fmtPLN(prodSum+hospSum)+' PLN';
@@ -623,7 +638,7 @@ async function flushExpToFirestore(showId){
     /* kolejność w rows = rodzic, zaraz po nim jego podkoszty — więc rodzic ma już fsId zanim przetworzymy dziecko */
     for(const row of rows){
       const name=(row.name||'').trim();
-      const amount=parseFloat(row.amount)||0;
+      const amount=expAmount(rows,row);
       const agreedAmount=parseFloat(row.agreedAmount)||0;
       if(!name&&!amount&&!agreedAmount){
         if(row.fsId){await delExp(row.fsId);row.fsId='';}
@@ -656,12 +671,15 @@ function _addNewExpRow(tbody,cat,focusField,showId){
 
 function addSubRow(cat,parentRowId,showId){
   const rows=_expLocal[cat]||[];
+  const parent=rows.find(r=>r.rowId===parentRowId);
+  const existingKids=rows.filter(r=>r.parentRowId===parentRowId);
   let insertAt=rows.findIndex(r=>r.rowId===parentRowId);
   if(insertAt<0)return;
   insertAt++;
   while(insertAt<rows.length&&rows[insertAt].parentRowId===parentRowId)insertAt++;
   const newId=_expRowId();
-  rows.splice(insertAt,0,{rowId:newId,fsId:'',name:'',amount:'',agreedAmount:'',deduction:false,parentRowId});
+  const carryAmount=(existingKids.length===0&&parent&&parseFloat(parent.amount))?parent.amount:'';
+  rows.splice(insertAt,0,{rowId:newId,fsId:'',name:'',amount:carryAmount,agreedAmount:'',deduction:false,parentRowId});
   _expDirty=true;_expShowId=showId;
   if(!_expAutoSave)_expAutoSave=setInterval(()=>flushExpToFirestore(showId),30000);
   rerenderExpCategory(cat,showId);
@@ -687,6 +705,15 @@ function _bindExpRow(tr,showId){
       if(fc==='ename')row.name=inp.value;else if(fc==='eamt')row.amount=inp.value;else row.agreedAmount=inp.value;
       _expDirty=true; _expShowId=showId;
       if(!_expAutoSave)_expAutoSave=setInterval(()=>flushExpToFirestore(showId),30000);
+      if(fc==='eamt'&&row.parentRowId){
+        const rows=_expLocal[cat]||[];
+        const parent=rows.find(r=>r.rowId===row.parentRowId);
+        if(parent){
+          const sum=expAmount(rows,parent);
+          const pEl=document.querySelector('.eamt[data-row-id="'+parent.rowId+'"]');
+          if(pEl)pEl.value=sum||'';
+        }
+      }
       recalcSums();
       const hasData=row.name||row.amount||row.agreedAmount;
       const del=tr.querySelector('.etbl-del');
@@ -775,17 +802,19 @@ function _bindExpRow(tr,showId){
     }
     if(row.fsId)await delExp(row.fsId);
     rows.splice(ri,1);
+    if(row.parentRowId){rerenderExpCategory(cat,showId);return;}
     tr.remove();
   });
 }
 
 function recalcSums(){
   ['production','hospitality'].forEach(cat=>{
-    const sum=(_expLocal[cat]||[]).reduce((a,r)=>a+(parseFloat(r.amount)||0),0);
+    const rows=_expLocal[cat]||[];
+    const sum=rows.filter(r=>!r.parentRowId).reduce((a,r)=>a+expAmount(rows,r),0);
     const el=document.getElementById('exp-sum-'+cat);
     if(el)el.textContent=fmtPLN(sum)+' PLN';
   });
-  const total=(['production','hospitality']).reduce((a,cat)=>a+(_expLocal[cat]||[]).reduce((b,r)=>b+(parseFloat(r.amount)||0),0),0);
+  const total=(['production','hospitality']).reduce((a,cat)=>{const rows=_expLocal[cat]||[];return a+rows.filter(r=>!r.parentRowId).reduce((b,r)=>b+expAmount(rows,r),0);},0);
   const tel=document.getElementById('exp-total');
   if(tel)tel.textContent=fmtPLN(total)+' PLN';
 }
@@ -825,8 +854,8 @@ function renderDetail(show){
   const past=!isActive(show);
   const we=isWeekend(show.date);
   const{done,total,pct}=cpPct(show);
-  const prodSum=allExps.filter(e=>e.showId===show.id&&e.category==='production').reduce((a,e)=>a+(+e.amount||0),0);
-  const hospSum=allExps.filter(e=>e.showId===show.id&&e.category==='hospitality').reduce((a,e)=>a+(+e.amount||0),0);
+  const prodSum=allExps.filter(e=>e.showId===show.id&&e.category==='production'&&!e.parentId).reduce((a,e)=>a+(+e.amount||0),0);
+  const hospSum=allExps.filter(e=>e.showId===show.id&&e.category==='hospitality'&&!e.parentId).reduce((a,e)=>a+(+e.amount||0),0);
 
   initExpLocal(show.id);
 
@@ -931,8 +960,9 @@ function renderDetail(show){
 
   /* copy expenses to clipboard */
   function copyExpenses(cat){
-    const rows=(_expLocal[cat]||[]).filter(r=>r.name||r.amount);
-    const text=rows.map(r=>`${r.parentRowId?'  ↳ ':''}${r.name}\t${parseFloat(r.amount)||0}`).join('\n');
+    const allRows=_expLocal[cat]||[];
+    const rows=allRows.filter(r=>r.name||r.amount);
+    const text=rows.map(r=>`${r.parentRowId?'  ↳ ':''}${r.name}\t${expAmount(allRows,r)}`).join('\n');
     navigator.clipboard.writeText(text)
       .then(()=>fpToast('Skopiowano do schowka'))
       .catch(()=>fpToast('Błąd kopiowania'));
