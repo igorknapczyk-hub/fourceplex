@@ -145,7 +145,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .exp-col-head{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text);font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:6px}
 .etbl-ded-btn{font-family:var(--mono);font-size:9px;letter-spacing:.07em;text-transform:uppercase;padding:2px 6px;border-radius:4px;border:1px solid var(--border2);background:none;color:var(--text3);cursor:pointer;white-space:nowrap;transition:all .15s;flex-shrink:0}
 .etbl-ded-btn.active{color:var(--red);border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.08)}
-.exp-table tr.deducted .ename,.exp-table tr.deducted .eamt{color:var(--red)!important;opacity:.8}
+.exp-table tr.deducted .ename,.exp-table tr.deducted .eamt,.exp-table tr.deducted .eagr{color:var(--red)!important;opacity:.8}
 .exp-col-sum{color:var(--text);font-size:11px;margin-left:auto}
 .exp-table{width:100%;border-collapse:collapse;margin-bottom:4px}
 .exp-table tr{border-bottom:1px solid var(--border)}
@@ -163,8 +163,9 @@ input.etbl-inp:not([type="checkbox"]):not([type="radio"]):not([type="color"]):no
 .exp-table td>div{display:flex;align-items:center;gap:4px}
 .exp-child{background:rgba(0,0,0,.025)}
 .exp-child .ename{color:var(--text2)}
+.exp-child .etbl-amt{color:var(--text3)}
 .exp-sub-arrow{color:var(--text3);font-size:10px;flex-shrink:0}
-.etbl-agr{font-family:var(--mono);font-size:11px;color:var(--blue)}
+.etbl-agr{font-family:var(--mono);font-size:11px;color:var(--teal)}
 .etbl-sub-btn{font-family:var(--mono);font-size:9px;letter-spacing:.05em;padding:2px 6px;border-radius:4px;border:1px solid var(--border2);background:none;color:var(--text3);cursor:pointer;white-space:nowrap;transition:all .15s;flex-shrink:0}
 .etbl-sub-btn:hover{color:var(--teal);border-color:rgba(10,122,74,.4);background:rgba(10,122,74,.08)}
 .etbl-inp[readonly]{color:var(--text3);background:rgba(0,0,0,.025);cursor:default}
