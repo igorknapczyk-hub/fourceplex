@@ -1333,8 +1333,6 @@ function renderChartSvg(uid){
   const b=window._chartBundles&&window._chartBundles[uid];
   const svgEl=document.getElementById(`chart-svg-${uid}`);
   if(!b||!svgEl)return;
-  const wrapEl=document.getElementById(`chart-wrap-${uid}`);
-  if(wrapEl)wrapEl.style.height=b.H+'px';
   const view=(window._chartViewMode&&window._chartViewMode[uid])||'sales';
   const seriesMarkup=view==='perf'?b.perfMarkup:b.salesMarkup;
   svgEl.setAttribute('viewBox',`0 0 ${b.W} ${b.H}`);
@@ -1404,7 +1402,7 @@ async function drawChart(uid,costs,concertDate,artistName){
 
   const WEEK_PX=60;
   const PL=46,PR=30,PB=24;
-  const BASE_PT=12,BASE_H=260;
+  const PT=12,H=260;
   const n=weeks.length;
   const W=Math.max(600,PL+PR+(n-1)*WEEK_PX);
   const chartW=W-PL-PR;
@@ -1452,7 +1450,7 @@ async function drawChart(uid,costs,concertDate,artistName){
   /* ── Pasek kampanii: okresy jako belki w osobnych "torach" (jak Gantt) tuż nad wykresem sprzedaży —
      dzięki temu dwie nachodzące się na siebie kampanie zawsze trafiają w osobne rzędy i nigdy się nie zlewają.
      Wysokość kosztu nie jest już kodowana pozycją — pełny opis (kwota, okres, czy sprzedaż przyspieszyła) jest w tooltipie. */
-  const LANE_H=9,LANE_GAP=6,LANE_TOP=6,LANE_BOTTOM=8,LANE_PAD=10;
+  const LANE_H=9,LANE_GAP=6,LANE_PAD=10;
   const campaignItems=costs.map(c=>{
     const startD=c.costDate?new Date(c.costDate):(c.createdAt?new Date(c.createdAt.seconds*1000):null);
     if(!startD)return null;
@@ -1483,10 +1481,6 @@ async function drawChart(uid,costs,concertDate,artistName){
     it.lane=lane;
   });
   const laneCount=laneEnds.length;
-  const laneAreaH=laneCount?(LANE_TOP+laneCount*LANE_H+(laneCount-1)*LANE_GAP+LANE_BOTTOM):0;
-
-  const PT=BASE_PT+laneAreaH;
-  const H=BASE_H+laneAreaH;
   const chartH=H-PT-PB;
   const yT=v=>PT+chartH-(v/maxTickets)*chartH;
 
@@ -1513,9 +1507,12 @@ async function drawChart(uid,costs,concertDate,artistName){
     return`<text x="${xPos(i).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9.5" ${weight} font-family="monospace">${lbl}</text>`;
   }).join('');
 
-  // Belki kampanii w swoich torach, nad głównym wykresem; punktowe koszty (bez daty końca) jako kropka
+  // Belki kampanii w swoich torach, WYŚRODKOWANE na osi Y wykresu sprzedaży — widać jak okres kampanii
+  // nakłada się na krzywą sprzedaży. Punktowe koszty (bez daty końca) jako kropka.
+  const laneBlockH=laneCount?(laneCount*LANE_H+(laneCount-1)*LANE_GAP):0;
+  const laneBlockTop=PT+chartH/2-laneBlockH/2;
   const campaignLines=campaignItems.map(it=>{
-    const y=LANE_TOP+it.lane*(LANE_H+LANE_GAP)+LANE_H/2;
+    const y=laneBlockTop+it.lane*(LANE_H+LANE_GAP)+LANE_H/2;
     if(it.ranged){
       return`<line x1="${it.x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${it.x2.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${it.color}" stroke-width="${LANE_H}" stroke-linecap="round" opacity="0.85" data-tip="${it.tipAttr}" style="cursor:default"/>`;
     }
