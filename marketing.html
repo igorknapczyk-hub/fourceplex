@@ -243,7 +243,7 @@ select.form-input{cursor:pointer}
 .chart-wrap svg{height:100%;display:block}
 .chart-legend{display:flex;gap:14px;margin-top:8px}
 .chart-legend-item{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;color:var(--text2)}
-.chart-legend-dot{width:8px;height:2px;border-radius:1px;flex-shrink:0}
+.chart-legend-dot{width:10px;height:7px;border-radius:2px;flex-shrink:0}
 .chart-view-toggle{display:flex;gap:2px;background:var(--bg3);border-radius:6px;padding:2px}
 .cvt-btn{font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--text2);background:transparent;border:none;border-radius:5px;padding:4px 9px;cursor:pointer;transition:all .15s}
 .cvt-btn:hover{color:var(--text)}
@@ -577,7 +577,7 @@ window.dispatchEvent(new Event('fb-ready'));
 
 /* ── TOPBAR NOTIFS (Jaszczurze Sprawy) ── */
 (function(){
-  const PROMOTOR=['Radek','Igor'];
+  const PROMOTOR=['Radek','Igor','Anthony'];
   const SK='fourceplex_current_user';
   let _prev=null;
   function getA(t){return Array.isArray(t.assignees)?t.assignees:t.assignee?[t.assignee]:[];}
@@ -1042,7 +1042,7 @@ async function addCost(showId){
   const costDate=document.getElementById(`cf-date-${showId}`)?.value||new Date().toISOString().slice(0,10);
   const costEndDate=document.getElementById(`cf-end-date-${showId}`)?.value||null;
   const amt=parseFloat(document.getElementById(`cf-amt-${showId}`)?.value)||0;
-  if(!cat||!desc||!amt)return;
+  if(!cat||!desc)return;
   const show=(window._shows||[]).find(s=>s.id===showId);
   const tourDate=show?.isTour?(document.getElementById(`cf-tour-date-${showId}`)?.value||'all'):null;
   const {collection,addDoc,serverTimestamp}=window._fs;
@@ -1079,7 +1079,7 @@ async function saveCostEdit(costId){
   const costDate=document.getElementById(`ce-date-${costId}`)?.value||'';
   const costEndDate=document.getElementById(`ce-end-date-${costId}`)?.value||null;
   const amt=parseFloat(document.getElementById(`ce-amt-${costId}`)?.value)||0;
-  if(!cat||!desc||!amt||!costDate){alert('Uzupełnij wszystkie pola.');return;}
+  if(!cat||!desc||!costDate){alert('Uzupełnij wszystkie pola.');return;}
   const tourEl=document.getElementById(`ce-tour-${costId}`);
   const upd={category:cat,description:desc,costDate,costEndDate,amount:amt};
   if(tourEl)upd.tourDate=tourEl.value||'all';
@@ -1252,6 +1252,7 @@ function buildChartShell(uid,title){
       <div class="chart-wrap" id="chart-wrap-${uid}">
         <svg id="chart-svg-${uid}" viewBox="0 0 600 280" width="600" height="280"></svg>
       </div>
+      <div class="chart-legend" id="chart-legend-${uid}"></div>
     </div>
   </div>`;
 }
@@ -1332,16 +1333,19 @@ function renderChartSvg(uid){
   const b=window._chartBundles&&window._chartBundles[uid];
   const svgEl=document.getElementById(`chart-svg-${uid}`);
   if(!b||!svgEl)return;
+  const wrapEl=document.getElementById(`chart-wrap-${uid}`);
+  if(wrapEl)wrapEl.style.height=b.H+'px';
   const view=(window._chartViewMode&&window._chartViewMode[uid])||'sales';
   const seriesMarkup=view==='perf'?b.perfMarkup:b.salesMarkup;
   svgEl.setAttribute('viewBox',`0 0 ${b.W} ${b.H}`);
   svgEl.setAttribute('width',b.W);
+  svgEl.setAttribute('height',b.H);
   svgEl.innerHTML=`
 <defs><linearGradient id="gT-${uid}" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0%" stop-color="#555555" stop-opacity="0.18"/>
   <stop offset="100%" stop-color="#555555" stop-opacity="0.01"/>
 </linearGradient></defs>
-${b.gridLines}${b.capLines}${b.campaignLines}
+${b.campaignLines}
 ${seriesMarkup}
 ${b.xLabels}
 <line x1="${b.PL}" y1="${b.PT+b.chartH}" x2="${b.W-b.PR}" y2="${b.PT+b.chartH}" stroke="rgba(0,0,0,0.14)" stroke-width="1"/>
@@ -1352,6 +1356,8 @@ ${b.xLabels}
     r.addEventListener('mousemove',moveChartTip);
     r.addEventListener('mouseleave',hideChartTip);
   });
+  const legendEl=document.getElementById(`chart-legend-${uid}`);
+  if(legendEl)legendEl.innerHTML=b.legendHTML||'';
 }
 
 function setChartView(uid,view){
@@ -1388,11 +1394,6 @@ async function drawChart(uid,costs,concertDate,artistName){
   const weeks=[];const cur=new Date(startWeek);
   while(cur<=endDate||weeks.length<2){weeks.push(new Date(cur));cur.setDate(cur.getDate()+7);if(weeks.length>30)break;}
 
-  const cumCosts=weeks.map(w=>{
-    const wE=new Date(w);wE.setDate(wE.getDate()+6);wE.setHours(23,59,59);
-    return costs.reduce((s,c)=>{const d=c.costDate?new Date(c.costDate):(c.createdAt?new Date(c.createdAt.seconds*1000):null);return(d&&d<=wE)?s+(c.amount||0):s;},0);
-  });
-
   const weekTickets=weeks.map(w=>{
     const wE=new Date(w);wE.setDate(wE.getDate()+6);wE.setHours(23,59,59);
     const inW=ticketPoints.filter(t=>t.ms>=w.getTime()&&t.ms<=wE.getTime());
@@ -1402,45 +1403,104 @@ async function drawChart(uid,costs,concertDate,artistName){
   const filledTickets=weekTickets.map(v=>{if(v!==null){lastKnown=v;return v;}return lastKnown;});
 
   const WEEK_PX=60;
-  const H=260,PL=46,PR=30,PT=12,PB=24;
+  const PL=46,PR=30,PB=24;
+  const BASE_PT=12,BASE_H=260;
   const n=weeks.length;
   const W=Math.max(600,PL+PR+(n-1)*WEEK_PX);
-  const chartW=W-PL-PR,chartH=H-PT-PB;
-  const weeklySpend=cumCosts.map((v,i)=>i===0?v:v-cumCosts[i-1]);
-  const costYMax=Math.max(...weeklySpend,1)/0.8;
-  /* Y-max for sales = capacity from Ticketing (full chart height), fallback to actual max */
+  const chartW=W-PL-PR;
+  /* Y-max = capacity from Ticketing (full chart height), fallback to actual max sprzedanych */
   const maxTickets=(matchedEvt&&matchedEvt.cap)?matchedEvt.cap:Math.max(...filledTickets,1);
   const xPos=i=>PL+(n<=1?chartW/2:i*(chartW/(n-1)));
   const barW=Math.max(4,Math.min(28,(chartW/(n||1))*0.55));
-  const yT=v=>PT+chartH-(v/maxTickets)*chartH;
   const pathLine=pts=>`M${pts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join('L')}`;
   /* Sales line: starts from first non-zero snapshot, ends at last real snapshot */
   let salesStartIdx=weekTickets.findIndex(v=>v!==null&&v>0);
   if(salesStartIdx<0)salesStartIdx=weekTickets.length;
   let salesEndIdx=-1;
   for(let i=weekTickets.length-1;i>=0;i--){if(weekTickets[i]!==null){salesEndIdx=i;break;}}
+
+  // xForDate: mapuje datę na pozycję X (interpolacja między weeks) — niezależne od wysokości wykresu
+  const msStart=weeks[0].getTime();
+  const msEnd=weeks[weeks.length-1].getTime();
+  const xForDate=d=>{
+    const ms=new Date(d).getTime();
+    if(msEnd===msStart)return PL+chartW/2;
+    return PL+((ms-msStart)/(msEnd-msStart))*chartW;
+  };
+
+  // Analiza wzrostu sprzedaży w oknie obserwacji (do opisu w tooltipie kampanii)
+  const deltaAt=i=>(i>0&&weekTickets[i]!==null&&weekTickets[i-1]!==null)?filledTickets[i]-filledTickets[i-1]:null;
+  const weekIndexOf=d=>{
+    const ms=new Date(d).getTime();
+    for(let i=0;i<weeks.length;i++){
+      const wE=new Date(weeks[i]);wE.setDate(wE.getDate()+6);wE.setHours(23,59,59);
+      if(ms>=weeks[i].getTime()&&ms<=wE.getTime())return i;
+    }
+    return ms<weeks[0].getTime()?0:weeks.length-1;
+  };
+  const salesWeekIdx=[];
+  for(let i=salesStartIdx;i<=salesEndIdx;i++){if(i>0)salesWeekIdx.push(i);}
+  const allDeltas=salesWeekIdx.map(deltaAt).filter(v=>v!==null);
+  const overallAvgDelta=allDeltas.length?allDeltas.reduce((a,b)=>a+b,0)/allDeltas.length:0;
+
+  // Kolory per kategoria — też kolor belek kampanii i legenda pod wykresem
+  const CAT_COLORS={
+    'Meta':'#1877f2','TikTok':'#ff0050','Google':'#fbbc04',
+    'Buyouts':'#a259ff','Media':'#ff6b35','OOH':'#00c9a7','Inne':'#5a5a5a'
+  };
+
+  /* ── Pasek kampanii: okresy jako belki w osobnych "torach" (jak Gantt) tuż nad wykresem sprzedaży —
+     dzięki temu dwie nachodzące się na siebie kampanie zawsze trafiają w osobne rzędy i nigdy się nie zlewają.
+     Wysokość kosztu nie jest już kodowana pozycją — pełny opis (kwota, okres, czy sprzedaż przyspieszyła) jest w tooltipie. */
+  const LANE_H=9,LANE_GAP=6,LANE_TOP=6,LANE_BOTTOM=8,LANE_PAD=10;
+  const campaignItems=costs.map(c=>{
+    const startD=c.costDate?new Date(c.costDate):(c.createdAt?new Date(c.createdAt.seconds*1000):null);
+    if(!startD)return null;
+    const endD=c.costEndDate?new Date(c.costEndDate):null;
+    const ranged=!!(endD&&endD>startD);
+    const x1=xForDate(startD);
+    const x2=ranged?xForDate(endD):x1;
+    const wi1=weekIndexOf(startD);
+    const wi2=ranged?weekIndexOf(endD):wi1;
+    const relevantIdx=salesWeekIdx.filter(i=>i>=wi1&&i<=wi2);
+    const costDeltas=relevantIdx.map(deltaAt).filter(v=>v!==null);
+    const costAvgDelta=costDeltas.length?costDeltas.reduce((a,b)=>a+b,0)/costDeltas.length:null;
+    const grew=costAvgDelta===null?null:costAvgDelta>overallAvgDelta*1.05;
+    const growthLabel=grew===null?'brak danych o sprzedaży w tym okresie':(grew?'✓ sprzedaż rosła szybciej niż przeciętnie':'brak wyraźnego wzrostu sprzedaży');
+    const color=CAT_COLORS[c.category]||CAT_COLORS['Inne'];
+    const tip=`${c.category||'Inne'}: ${c.description||'–'}\n${fmtPLN(c.amount)} zł${ranged?`\n${startD.toLocaleDateString('pl')}–${endD.toLocaleDateString('pl')}`:`\n${startD.toLocaleDateString('pl')}`}\n${growthLabel}`;
+    const tipAttr=tip.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+    return{startD,x1,x2,ranged,color,tipAttr};
+  }).filter(Boolean);
+
+  // Przydział "torów" — zachłanny interval-scheduling: nachodzące się okresy idą do osobnych rzędów
+  const sortedItems=[...campaignItems].sort((a,b)=>a.x1-b.x1);
+  const laneEnds=[];
+  sortedItems.forEach(it=>{
+    let lane=laneEnds.findIndex(end=>end+LANE_PAD<=it.x1);
+    if(lane<0){lane=laneEnds.length;laneEnds.push(it.x2);}
+    else{laneEnds[lane]=it.x2;}
+    it.lane=lane;
+  });
+  const laneCount=laneEnds.length;
+  const laneAreaH=laneCount?(LANE_TOP+laneCount*LANE_H+(laneCount-1)*LANE_GAP+LANE_BOTTOM):0;
+
+  const PT=BASE_PT+laneAreaH;
+  const H=BASE_H+laneAreaH;
+  const chartH=H-PT-PB;
+  const yT=v=>PT+chartH-(v/maxTickets)*chartH;
+
   const tickPts=[];
   if(salesStartIdx<=salesEndIdx){
     for(let i=salesStartIdx;i<=salesEndIdx;i++){tickPts.push([xPos(i),yT(filledTickets[i])]);}
   }
 
+  /* Oś Y — wyłącznie sprzedane bilety: linie siatki 25/50/75/100% z etykietami po lewej */
   const gridLines=[0.25,0.5,0.75,1].map(p=>{
-    const y=(PT+chartH-(p*0.8*chartH)).toFixed(1);
-    const val=costYMax*p*0.8;
-    const label=val>=1000?`${(val/1000).toFixed(val>=10000?0:1)}k`:Math.round(val);
+    const y=(PT+chartH-(p*chartH)).toFixed(1);
+    const label=Math.round(maxTickets*p);
     return`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="rgba(0,0,0,0.08)" stroke-width="1"/>
-<text x="${(PL-4)}" y="${(parseFloat(y)+3).toFixed(0)}" text-anchor="end" font-size="9" fill="var(--text2)" font-family="monospace">${label}</text>`;
-  }).join('');
-
-  /* Capacity guidelines at 25/50/75% — subtle, unlabeled */
-  const capLines=[0.25,0.5,0.75].map(p=>{
-    const y=(PT+chartH-(p*chartH)).toFixed(1);
-    return`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="rgba(0,0,0,0.07)" stroke-width="1" stroke-dasharray="2,3"/>`;
-  }).join('');
-
-  const tickYLabels=[0.5,1].map(p=>{
-    const y=(PT+chartH-(p*chartH)).toFixed(1);
-    return`<text x="${(W-PR+4)}" y="${(parseFloat(y)+3).toFixed(0)}" text-anchor="start" font-size="9" fill="var(--text2)" font-family="monospace">${Math.round(maxTickets*p)}</text>`;
+<text x="${(PL-6)}" y="${(parseFloat(y)+3).toFixed(0)}" text-anchor="end" font-size="9" fill="var(--text2)" font-family="monospace">${label}</text>`;
   }).join('');
 
   const xLabels=weeks.map((w,i)=>{
@@ -1453,75 +1513,20 @@ async function drawChart(uid,costs,concertDate,artistName){
     return`<text x="${xPos(i).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9.5" ${weight} font-family="monospace">${lbl}</text>`;
   }).join('');
 
-  // Kolory per kategoria
-  const CAT_COLORS={
-    'Meta':'#1877f2','TikTok':'#ff0050','Google':'#fbbc04',
-    'Buyouts':'#a259ff','Media':'#ff6b35','OOH':'#00c9a7','Inne':'#5a5a5a'
-  };
-
-  // Analiza wzrostu sprzedaży w oknie obserwacji (do oceny kampanii)
-  const deltaAt=i=>(i>0&&weekTickets[i]!==null&&weekTickets[i-1]!==null)?filledTickets[i]-filledTickets[i-1]:null;
-  const salesWeekIdx=[];
-  for(let i=salesStartIdx;i<=salesEndIdx;i++){if(i>0)salesWeekIdx.push(i);}
-  const allDeltas=salesWeekIdx.map(deltaAt).filter(v=>v!==null);
-  const overallAvgDelta=allDeltas.length?allDeltas.reduce((a,b)=>a+b,0)/allDeltas.length:0;
-  const weekIndexOf=d=>{
-    const ms=new Date(d).getTime();
-    for(let i=0;i<weeks.length;i++){
-      const wE=new Date(weeks[i]);wE.setDate(wE.getDate()+6);wE.setHours(23,59,59);
-      if(ms>=weeks[i].getTime()&&ms<=wE.getTime())return i;
+  // Belki kampanii w swoich torach, nad głównym wykresem; punktowe koszty (bez daty końca) jako kropka
+  const campaignLines=campaignItems.map(it=>{
+    const y=LANE_TOP+it.lane*(LANE_H+LANE_GAP)+LANE_H/2;
+    if(it.ranged){
+      return`<line x1="${it.x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${it.x2.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${it.color}" stroke-width="${LANE_H}" stroke-linecap="round" opacity="0.85" data-tip="${it.tipAttr}" style="cursor:default"/>`;
     }
-    return ms<weeks[0].getTime()?0:weeks.length-1;
-  };
-
-  // Oś Y kosztów — używamy costYMax do mapowania
-  // xForDate: mapuje datę na pozycję X (interpolacja między weeks)
-  const msStart=weeks[0].getTime();
-  const msEnd=weeks[weeks.length-1].getTime();
-  const xForDate=d=>{
-    const ms=new Date(d).getTime();
-    if(msEnd===msStart)return PL+chartW/2;
-    return PL+((ms-msStart)/(msEnd-msStart))*chartW;
-  };
-  const yForCost=v=>PT+chartH-(Math.min(v,costYMax)/costYMax)*chartH;
-
-  // Renderuj każdy koszt jako linię (start→end) lub punkt (brak end) — kolor = czy sprzedaż w tym okresie rosła szybciej niż przeciętnie
-  const campaignLines=costs.map((c,ci)=>{
-    const startD=c.costDate?new Date(c.costDate):(c.createdAt?new Date(c.createdAt.seconds*1000):null);
-    if(!startD)return'';
-    const endD=c.costEndDate?new Date(c.costEndDate):null;
-    const wi1=weekIndexOf(startD);
-    const wi2=endD?weekIndexOf(endD):wi1;
-    const relevantIdx=salesWeekIdx.filter(i=>i>=wi1&&i<=wi2);
-    const costDeltas=relevantIdx.map(deltaAt).filter(v=>v!==null);
-    const costAvgDelta=costDeltas.length?costDeltas.reduce((a,b)=>a+b,0)/costDeltas.length:null;
-    const grew=costAvgDelta===null?null:costAvgDelta>overallAvgDelta*1.05;
-    const color=grew===null?'var(--text3)':(grew?'#0a7a4a':'var(--text2)');
-    const growthLabel=grew===null?'brak danych o sprzedaży w tym okresie':(grew?'✓ sprzedaż rosła szybciej niż przeciętnie':'brak wyraźnego wzrostu sprzedaży');
-    const yVal=yForCost(c.amount||0);
-    const tip=`${c.category}: ${c.description||'–'}\n${fmtPLN(c.amount)} zł${endD?`\n${startD.toLocaleDateString('pl')}–${endD.toLocaleDateString('pl')}`:`\n${startD.toLocaleDateString('pl')}`}\n${growthLabel}`;
-    const tipAttr=tip.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
-
-    if(endD&&endD>startD){
-      // Pozioma linia od startu do końca
-      const x1=xForDate(startD).toFixed(1);
-      const x2=xForDate(endD).toFixed(1);
-      const y=yVal.toFixed(1);
-      return[
-        `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${color}" stroke-width="2" stroke-linecap="round" opacity="0.9" data-tip="${tipAttr}" style="cursor:default"/>`,
-        `<circle cx="${x1}" cy="${y}" r="3" fill="${color}" opacity="0.95" data-tip="${tipAttr}" style="cursor:default"/>`,
-        `<circle cx="${x2}" cy="${y}" r="3" fill="${color}" opacity="0.95" data-tip="${tipAttr}" style="cursor:default"/>`,
-      ].join('');
-    }else{
-      // Pojedynczy punkt (kółko)
-      const cx=xForDate(startD).toFixed(1);
-      const cy=yVal.toFixed(1);
-      return`<circle cx="${cx}" cy="${cy}" r="3.5" fill="${color}" opacity="0.95" data-tip="${tipAttr}" style="cursor:default"/>`;
-    }
+    return`<circle cx="${it.x1.toFixed(1)}" cy="${y.toFixed(1)}" r="${(LANE_H/2).toFixed(1)}" fill="${it.color}" opacity="0.9" data-tip="${it.tipAttr}" style="cursor:default"/>`;
   }).join('');
 
-  // Legenda kategorii (tylko te które faktycznie występują)
+  // Legenda kategorii (tylko te, które faktycznie występują)
   const usedCats=[...new Set(costs.map(c=>c.category).filter(Boolean))];
+  const legendHTML=usedCats.length?`${usedCats.map(cat=>
+    `<div class="chart-legend-item"><span class="chart-legend-dot" style="background:${CAT_COLORS[cat]||CAT_COLORS['Inne']}"></span>${esc(cat)}</div>`
+  ).join('')}`:'';
 
   const tickArea=tickPts.length>1
     ?`M${xPos(salesStartIdx).toFixed(1)},${PT+chartH} L${tickPts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join('L')} L${xPos(salesEndIdx).toFixed(1)},${PT+chartH}Z`
@@ -1547,16 +1552,16 @@ async function drawChart(uid,costs,concertDate,artistName){
   }).join('');
   const perfYLabels=[0.5,1].map(p=>{
     const y=(PT+chartH-(p*chartH)).toFixed(1);
-    return`<text x="${(W-PR+4)}" y="${(parseFloat(y)+3).toFixed(0)}" text-anchor="start" font-size="9" fill="var(--text2)" font-family="monospace">${Math.round(perfMax*p)}</text>`;
+    return`<text x="${(PL-6)}" y="${(parseFloat(y)+3).toFixed(0)}" text-anchor="end" font-size="9" fill="var(--text2)" font-family="monospace">${Math.round(perfMax*p)}</text>`;
   }).join('');
 
   const salesMarkup=`${tickPts.length?`<path d="${tickArea}" fill="url(#gT-${uid})" pointer-events="none"/>
 <path d="${pathLine(tickPts)}" fill="none" stroke="#111111" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`:''}
-${tickDots}${tickYLabels}`;
+${tickDots}${gridLines}`;
   const perfMarkup=`${perfLine}${perfDots}${perfYLabels}`;
 
   window._chartBundles=window._chartBundles||{};
-  window._chartBundles[uid]={W,H:280,PL,PR,PT,chartH,gridLines,capLines,campaignLines,xLabels,salesMarkup,perfMarkup};
+  window._chartBundles[uid]={W,H,PL,PR,PT,chartH,campaignLines,xLabels,salesMarkup,perfMarkup,legendHTML};
   renderChartSvg(uid);
 
   if(statusEl){
