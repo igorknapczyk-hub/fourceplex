@@ -21,6 +21,7 @@
 .theme-toggle{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:5px 8px;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:color .15s,border-color .15s,background .15s;line-height:0}
 .theme-toggle:hover{color:var(--text);border-color:rgba(128,128,128,.25)}
 *{box-sizing:border-box;margin:0;padding:0}
+:root{color-scheme:light}
 html,body{height:100%;overflow:hidden}
 body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px}
 ::-webkit-scrollbar{width:5px;height:5px}
@@ -144,29 +145,31 @@ textarea.form-input{resize:vertical;min-height:52px}
 .evt-wrap{flex:1;overflow:auto;position:relative}
 table.evt{width:100%;border-collapse:collapse;table-layout:fixed}
 table.evt col.c-chevcalc{width:7%}
-table.evt col.c-name{width:11.5%}
-table.evt col.c-date{width:6%}
+table.evt col.c-name{width:15%}
+table.evt col.c-date{width:7%}
 table.evt col.c-live{width:4.5%}
-table.evt col.c-vip{width:6%}
+table.evt col.c-vip{width:5%}
 table.evt col.c-dni{width:4%}
-table.evt col.c-venue{width:8.5%}
-table.evt col.c-cena{width:6%}
-table.evt col.c-cap{width:4%}
-table.evt col.c-onsale{width:4.5%}
-table.evt col.c-be{width:4.5%}
-table.evt col.c-act{width:6.5%}
+table.evt col.c-venue{width:8%}
+table.evt col.c-cena{width:5%}
+table.evt col.c-cap{width:3.5%}
+table.evt col.c-onsale{width:4%}
+table.evt col.c-be{width:4%}
+table.evt col.c-act{width:6%}
 table.evt thead{position:sticky;top:0;z-index:16}
 table.evt thead th{font-family:var(--mono);font-size:9px;font-weight:500;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:0 8px;background:var(--bg2);text-align:left;white-space:nowrap;vertical-align:middle;border-bottom:1px solid var(--border);height:28px}
 table.evt thead th.num{text-align:center}
 table.evt tbody td.num,table.evt tbody td.num-b{text-align:center}
 table.evt tbody tr.row-main{height:34px}
 table.evt tbody tr.row-main td{padding:0 8px;height:34px;max-height:34px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:12px;color:var(--text2)}
+table.evt tbody td.name-c{font-weight:600;color:var(--text)}
 table.evt tbody tr.row-main:hover td{background:var(--bg2)}
 table.evt tbody tr.row-urgent td:first-child{border-left:3px solid var(--red)}
 table.evt tbody tr.row-warn   td:first-child{border-left:3px solid var(--amber)}
 table.evt tbody tr.row-ok     td:first-child{border-left:3px solid var(--teal)}
 table.evt tbody tr.row-past{opacity:.42}
-td.live-bg{background:#EDEDED}
+.live-start{border-left:1px solid var(--border2)}
+.live-end{border-right:1px solid var(--border2)}
 
 /* Expand/collapse chevron */
 .chev-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;font-size:8px}
@@ -178,6 +181,9 @@ td.live-bg{background:#EDEDED}
 .calc-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;font-size:10px;line-height:1;flex-shrink:0}
 .calc-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff}
 
+.ec{cursor:pointer;border-bottom:1px dashed var(--border2)}
+.ec:hover{border-bottom-color:var(--accent);color:var(--accent)!important}
+
 /* ── EXPAND PANEL — wykres sprzedaży + historia snapshotów + notatki ── */
 tr.detail-row td{padding:0;border-bottom:1px solid var(--border2);background:var(--bg)}
 .detail-outer{background:var(--bg)}
@@ -188,7 +194,7 @@ tr.detail-row td{padding:0;border-bottom:1px solid var(--border2);background:var
 .detail-notes{flex:0 1 380px;min-width:260px;display:flex}
 
 .sec-card{background:#fff;overflow:hidden;height:320px;display:flex;flex-direction:column;flex:1;min-width:0}
-.sec-head{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.sec-head{height:40px;padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
 .sec-title{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3)}
 .sec-body{padding:12px 14px;flex:1;min-height:0;display:flex;flex-direction:column}
 .chart-view-toggle{display:flex;gap:2px;background:var(--bg3);border-radius:6px;padding:2px}
@@ -217,7 +223,7 @@ table.hist tr:last-child td{border-bottom:none}
 table.hist td.w-pos{color:var(--teal)}
 table.hist td.w-neg{color:var(--red)}
 
-.notes-ta{flex:1;width:100%;border:none;outline:none;resize:none;font-family:var(--sans);font-size:12.5px;line-height:1.55;color:var(--text);background:#fff}
+.notes-ta{flex:1;width:100%;border:none;outline:none;resize:none;font-family:var(--sans);font-size:12.5px;line-height:1.55;color:var(--text);background:#fff;appearance:none;-webkit-appearance:none}
 .notes-ta::placeholder{color:var(--text3)}
 .notes-status{font-family:var(--mono);font-size:9px;color:var(--text3);white-space:nowrap}
 
@@ -461,13 +467,13 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
             <th></th>
             <th style="cursor:pointer" onclick="sortBy('name')">Artysta</th>
             <th style="cursor:pointer" onclick="sortBy('date')">Data</th>
-            <th class="num live-bg">T</th>
-            <th class="num live-bg">W</th>
-            <th class="num live-bg">TM</th>
-            <th class="num live-bg">eB</th>
-            <th class="num live-bg">Inne</th>
-            <th class="num live-bg">%</th>
-            <th class="num live-bg">C</th>
+            <th class="num live-start">T</th>
+            <th class="num">W</th>
+            <th class="num">TM</th>
+            <th class="num">eB</th>
+            <th class="num">Inne</th>
+            <th class="num">%</th>
+            <th class="num live-end">C</th>
             <th></th>
             <th>Dni</th>
             <th>Venue</th>
@@ -797,13 +803,13 @@ function renderTable(){
       </td>
       <td class="name-c">${ev.name||''}</td>
       <td class="date-c">${fd(ev.date)}${ev.eventTime?` <span style="color:var(--text3);font-family:var(--mono);font-size:10px">${ev.eventTime}</span>`:''}</td>
-      <td class="num-b live-bg" style="font-weight:700">${tot2}${trendArrow}</td>
-      <td class="num live-bg">${liveWHtml}</td>
-      <td class="num live-bg">${ev.tm||0}</td>
-      <td class="num live-bg">${eb2}</td>
-      <td class="num live-bg ec" data-val="${ev.other||0}" onclick="iEdit(this,'${ev.id}','other')" title="Inne — kliknij żeby edytować" style="color:var(--text3)">${ev.other||''}</td>
-      <td class="num live-bg" style="color:${pctCol}">${ev.cap?pct2+'%':'—'}</td>
-      <td class="num live-bg" style="color:var(--text3)" title="Comps — pobierane z Listy Gości">${_gc||''}</td>
+      <td class="num-b live-start" style="font-weight:700">${tot2}${trendArrow}</td>
+      <td class="num">${liveWHtml}</td>
+      <td class="num">${ev.tm||0}</td>
+      <td class="num">${eb2}</td>
+      <td class="num ec" data-val="${ev.other||0}" onclick="iEdit(this,'${ev.id}','other')" title="Inne — kliknij żeby edytować" style="color:var(--text3)">${ev.other||''}</td>
+      <td class="num" style="color:${pctCol}">${ev.cap?pct2+'%':'—'}</td>
+      <td class="num live-end" style="color:var(--text3)" title="Comps — pobierane z Listy Gości">${_gc||''}</td>
       <td style="text-align:center;padding:0 2px">
         <div style="display:inline-flex;gap:2px;align-items:center">
           ${ev.vip?`<span class="vip-btn" data-tip="${ev.vip.replace(/"/g,'&quot;')}">VIP</span>`:''}
