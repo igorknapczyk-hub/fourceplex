@@ -145,29 +145,29 @@ textarea.form-input{resize:vertical;min-height:52px}
 .evt-wrap{flex:1;overflow:auto;position:relative}
 table.evt{width:100%;border-collapse:collapse;table-layout:fixed}
 table.evt col.c-chevcalc{width:7%}
-table.evt col.c-name{width:15%}
+table.evt col.c-name{width:11%}
 table.evt col.c-date{width:7%}
 table.evt col.c-live{width:4.5%}
 table.evt col.c-vip{width:5%}
 table.evt col.c-dni{width:4%}
-table.evt col.c-venue{width:8%}
+table.evt col.c-venue{width:10%}
 table.evt col.c-cena{width:5%}
 table.evt col.c-cap{width:3.5%}
 table.evt col.c-onsale{width:4%}
 table.evt col.c-be{width:4%}
-table.evt col.c-act{width:6%}
-table.evt thead{position:sticky;top:0;z-index:16}
-table.evt thead th{font-family:var(--mono);font-size:9px;font-weight:500;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:0 8px;background:var(--bg2);text-align:left;white-space:nowrap;vertical-align:middle;border-bottom:1px solid var(--border);height:28px}
-table.evt thead th.num{text-align:center}
-table.evt tbody td.num,table.evt tbody td.num-b{text-align:center}
-table.evt tbody tr.row-main{height:34px}
-table.evt tbody tr.row-main td{padding:0 8px;height:34px;max-height:34px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:12px;color:var(--text2)}
-table.evt tbody td.name-c{font-weight:600;color:var(--text)}
-table.evt tbody tr.row-main:hover td{background:var(--bg2)}
-table.evt tbody tr.row-urgent td:first-child{border-left:3px solid var(--red)}
-table.evt tbody tr.row-warn   td:first-child{border-left:3px solid var(--amber)}
-table.evt tbody tr.row-ok     td:first-child{border-left:3px solid var(--teal)}
-table.evt tbody tr.row-past{opacity:.42}
+table.evt col.c-act{width:8%}
+table.evt>thead{position:sticky;top:0;z-index:16}
+table.evt>thead th{font-family:var(--mono);font-size:9px;font-weight:500;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:0 8px;background:var(--bg2);text-align:left;white-space:nowrap;vertical-align:middle;border-bottom:1px solid var(--border);height:28px}
+table.evt>thead th.num{text-align:center}
+table.evt>tbody td.num,table.evt>tbody td.num-b{text-align:center}
+table.evt>tbody>tr.row-main{height:34px}
+table.evt>tbody>tr.row-main>td{padding:0 8px;height:34px;max-height:34px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:12px;color:var(--text2)}
+table.evt>tbody td.name-c{font-weight:600;color:var(--text)}
+table.evt>tbody>tr.row-main:hover>td{background:var(--bg2)}
+table.evt>tbody>tr.row-urgent>td:first-child{border-left:3px solid var(--red)}
+table.evt>tbody>tr.row-warn>td:first-child{border-left:3px solid var(--amber)}
+table.evt>tbody>tr.row-ok>td:first-child{border-left:3px solid var(--teal)}
+table.evt>tbody>tr.row-past{opacity:.42}
 .live-start{border-left:1px solid var(--border2)}
 .live-end{border-right:1px solid var(--border2)}
 
@@ -185,7 +185,7 @@ table.evt tbody tr.row-past{opacity:.42}
 .ec:hover{border-bottom-color:var(--accent);color:var(--accent)!important}
 
 /* ── EXPAND PANEL — wykres sprzedaży + historia snapshotów + notatki ── */
-tr.detail-row td{padding:0;border-bottom:1px solid var(--border2);background:var(--bg)}
+tr.detail-row>td{padding:0;border-bottom:1px solid var(--border2);background:var(--bg)}
 .detail-outer{background:var(--bg)}
 .detail-barometer{padding:14px 16px 0}
 .detail-wrap{display:flex;gap:14px;padding:14px 16px;align-items:stretch}
