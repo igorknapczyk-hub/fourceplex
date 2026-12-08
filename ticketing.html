@@ -143,10 +143,10 @@ textarea.form-input{resize:vertical;min-height:52px}
 ═══════════════════════════════════════════════════ */
 .evt-wrap{flex:1;overflow:auto;position:relative}
 table.evt{width:100%;border-collapse:collapse;table-layout:fixed}
-table.evt col.c-chev{width:2.5%}
-table.evt col.c-calc{width:5%}
-table.evt col.c-name{width:11%}
+table.evt col.c-chevcalc{width:7%}
+table.evt col.c-name{width:11.5%}
 table.evt col.c-date{width:6%}
+table.evt col.c-live{width:4.5%}
 table.evt col.c-vip{width:6%}
 table.evt col.c-dni{width:4%}
 table.evt col.c-venue{width:8.5%}
@@ -154,11 +154,11 @@ table.evt col.c-cena{width:6%}
 table.evt col.c-cap{width:4%}
 table.evt col.c-onsale{width:4.5%}
 table.evt col.c-be{width:4.5%}
-table.evt col.c-live{width:4.5%}
 table.evt col.c-act{width:6.5%}
 table.evt thead{position:sticky;top:0;z-index:16}
 table.evt thead th{font-family:var(--mono);font-size:9px;font-weight:500;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:0 8px;background:var(--bg2);text-align:left;white-space:nowrap;vertical-align:middle;border-bottom:1px solid var(--border);height:28px}
-table.evt thead th.num{text-align:right;padding-right:9px}
+table.evt thead th.num{text-align:center}
+table.evt tbody td.num,table.evt tbody td.num-b{text-align:center}
 table.evt tbody tr.row-main{height:34px}
 table.evt tbody tr.row-main td{padding:0 8px;height:34px;max-height:34px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:12px;color:var(--text2)}
 table.evt tbody tr.row-main:hover td{background:var(--bg2)}
@@ -166,6 +166,7 @@ table.evt tbody tr.row-urgent td:first-child{border-left:3px solid var(--red)}
 table.evt tbody tr.row-warn   td:first-child{border-left:3px solid var(--amber)}
 table.evt tbody tr.row-ok     td:first-child{border-left:3px solid var(--teal)}
 table.evt tbody tr.row-past{opacity:.42}
+td.live-bg{background:#EDEDED}
 
 /* Expand/collapse chevron */
 .chev-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;font-size:8px}
@@ -173,6 +174,9 @@ table.evt tbody tr.row-past{opacity:.42}
 .chev-btn.open{background:var(--accent);border-color:var(--accent);color:#fff}
 .chev-btn svg{transition:transform .15s}
 .chev-btn.open svg{transform:rotate(90deg)}
+
+.calc-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;font-size:10px;line-height:1;flex-shrink:0}
+.calc-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff}
 
 /* ── EXPAND PANEL — wykres sprzedaży + historia snapshotów + notatki ── */
 tr.detail-row td{padding:0;border-bottom:1px solid var(--border2);background:var(--bg)}
@@ -183,7 +187,7 @@ tr.detail-row td{padding:0;border-bottom:1px solid var(--border2);background:var
 .detail-hist{flex:0 1 380px;min-width:260px;display:flex}
 .detail-notes{flex:0 1 380px;min-width:260px;display:flex}
 
-.sec-card{background:var(--bg);overflow:hidden;height:320px;display:flex;flex-direction:column;flex:1;min-width:0}
+.sec-card{background:#fff;overflow:hidden;height:320px;display:flex;flex-direction:column;flex:1;min-width:0}
 .sec-head{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
 .sec-title{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3)}
 .sec-body{padding:12px 14px;flex:1;min-height:0;display:flex;flex-direction:column}
@@ -203,7 +207,9 @@ tr.detail-row td{padding:0;border-bottom:1px solid var(--border2);background:var
 .sales-barometer.neutral{background:var(--bg2);color:var(--text2)}
 .sales-barometer .sb-sugg{color:var(--text);font-weight:400;margin-top:3px}
 
-table.hist{width:100%;border-collapse:collapse}
+table.hist{width:100%;border-collapse:collapse;table-layout:fixed}
+table.hist col.h-date{width:28%}
+table.hist col.h-n{width:12%}
 table.hist th{font-family:var(--mono);font-size:8.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);text-align:right;padding:4px 6px;border-bottom:1px solid var(--border2)}
 table.hist th:first-child,table.hist td:first-child{text-align:left}
 table.hist td{font-family:var(--mono);font-size:10.5px;text-align:right;padding:4px 6px;border-bottom:1px solid var(--border)}
@@ -211,7 +217,7 @@ table.hist tr:last-child td{border-bottom:none}
 table.hist td.w-pos{color:var(--teal)}
 table.hist td.w-neg{color:var(--red)}
 
-.notes-ta{flex:1;width:100%;border:none;outline:none;resize:none;font-family:var(--sans);font-size:12.5px;line-height:1.55;color:var(--text);background:transparent}
+.notes-ta{flex:1;width:100%;border:none;outline:none;resize:none;font-family:var(--sans);font-size:12.5px;line-height:1.55;color:var(--text);background:#fff}
 .notes-ta::placeholder{color:var(--text3)}
 .notes-status{font-family:var(--mono);font-size:9px;color:var(--text3);white-space:nowrap}
 
@@ -445,24 +451,16 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
     <div class="evt-wrap" id="evtWrap">
       <table class="evt" id="evtTable">
         <colgroup>
-          <col class="c-chev"><col class="c-calc"><col class="c-name"><col class="c-date"><col class="c-vip">
-          <col class="c-dni"><col class="c-venue"><col class="c-cena"><col class="c-cap"><col class="c-onsale"><col class="c-be">
+          <col class="c-chevcalc"><col class="c-name"><col class="c-date">
           <col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live">
+          <col class="c-vip"><col class="c-dni"><col class="c-venue"><col class="c-cena"><col class="c-cap"><col class="c-onsale"><col class="c-be">
           <col class="c-act">
         </colgroup>
         <thead>
           <tr>
             <th></th>
-            <th></th>
             <th style="cursor:pointer" onclick="sortBy('name')">Artysta</th>
             <th style="cursor:pointer" onclick="sortBy('date')">Data</th>
-            <th></th>
-            <th>Dni</th>
-            <th>Venue</th>
-            <th>Cena</th>
-            <th class="num">CAP</th>
-            <th>Onsale</th>
-            <th class="num">BE</th>
             <th class="num live-bg">T</th>
             <th class="num live-bg">W</th>
             <th class="num live-bg">TM</th>
@@ -470,6 +468,13 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
             <th class="num live-bg">Inne</th>
             <th class="num live-bg">%</th>
             <th class="num live-bg">C</th>
+            <th></th>
+            <th>Dni</th>
+            <th>Venue</th>
+            <th>Cena</th>
+            <th class="num">CAP</th>
+            <th>Onsale</th>
+            <th class="num">BE</th>
             <th></th>
           </tr>
         </thead>
@@ -781,31 +786,17 @@ function renderTable(){
     const beHtml=be?(beHit?`<span class="be-v be-hit">${be}</span>`:`<span class="be-v">${be}</span>`):'—';
 
     h+=`<tr class="row-main ${rc}" data-id="${ev.id}">
-      <td style="text-align:center">
-        <span class="chev-btn" onclick="toggleShowRow('${ev.id}')" id="chev-${ev.id}">
-          <svg width="7" height="7" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2l8 6-8 6z"/></svg>
-        </span>
-      </td>
-      <td style="text-align:center;padding:0 4px">
-        <div style="display:flex;align-items:center;justify-content:center;gap:3px">
-          ${lastCtBlock}
+      <td style="padding:0 6px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="chev-btn" onclick="toggleShowRow('${ev.id}')" id="chev-${ev.id}">
+            <svg width="7" height="7" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2l8 6-8 6z"/></svg>
+          </span>
           <span class="calc-btn" onclick="doCountOne('${ev.id}')" title="Zlicz (wymaga API)">⊞</span>
+          ${lastCtBlock}
         </div>
       </td>
       <td class="name-c">${ev.name||''}</td>
       <td class="date-c">${fd(ev.date)}${ev.eventTime?` <span style="color:var(--text3);font-family:var(--mono);font-size:10px">${ev.eventTime}</span>`:''}</td>
-      <td style="text-align:center;padding:0 2px">
-        <div style="display:inline-flex;gap:2px;align-items:center">
-          ${ev.vip?`<span class="vip-btn" data-tip="${ev.vip.replace(/"/g,'&quot;')}">VIP</span>`:''}
-          ${ev.notes?`<span class="info-btn vip-btn" data-tip="${ev.notes.replace(/"/g,'&quot;')}">Info</span>`:''}
-        </div>
-      </td>
-      <td>${dbadge}</td>
-      <td><span class="vt" title="${ev.venue||''}">${ev.venue||'—'}</span></td>
-      <td style="font-family:var(--mono);font-size:10px;color:var(--text3)">${ev.price||'—'}</td>
-      <td class="num" style="color:var(--text3)">${ev.cap||'—'}</td>
-      <td style="font-family:var(--mono);font-size:10px;color:var(--text3)">${ev.onSale?fs(ev.onSale):'—'}</td>
-      <td class="num">${beHtml}</td>
       <td class="num-b live-bg" style="font-weight:700">${tot2}${trendArrow}</td>
       <td class="num live-bg">${liveWHtml}</td>
       <td class="num live-bg">${ev.tm||0}</td>
@@ -813,7 +804,19 @@ function renderTable(){
       <td class="num live-bg ec" data-val="${ev.other||0}" onclick="iEdit(this,'${ev.id}','other')" title="Inne — kliknij żeby edytować" style="color:var(--text3)">${ev.other||''}</td>
       <td class="num live-bg" style="color:${pctCol}">${ev.cap?pct2+'%':'—'}</td>
       <td class="num live-bg" style="color:var(--text3)" title="Comps — pobierane z Listy Gości">${_gc||''}</td>
-      <td class="live-bg" style="padding:0 5px">
+      <td style="text-align:center;padding:0 2px">
+        <div style="display:inline-flex;gap:2px;align-items:center">
+          ${ev.vip?`<span class="vip-btn" data-tip="${ev.vip.replace(/"/g,'&quot;')}">VIP</span>`:''}
+          ${ev.notes?`<span class="info-btn vip-btn" data-tip="${ev.notes.replace(/"/g,'&quot;')}">Info</span>`:''}
+        </div>
+      </td>
+      <td style="text-align:center">${dbadge}</td>
+      <td><span class="vt" title="${ev.venue||''}">${ev.venue||'—'}</span></td>
+      <td style="font-family:var(--mono);font-size:10px;color:var(--text3)">${ev.price||'—'}</td>
+      <td class="num" style="color:var(--text3)">${ev.cap||'—'}</td>
+      <td style="font-family:var(--mono);font-size:10px;color:var(--text3)">${ev.onSale?fs(ev.onSale):'—'}</td>
+      <td class="num">${beHtml}</td>
+      <td style="padding:0 5px">
         <div style="display:flex;gap:4px;justify-content:flex-end;align-items:center">
           <span class="icon-btn edit" onclick="openEdit('${ev.id}')" title="Edytuj">
             <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11 2l3 3-9 9H2v-3L11 2z"/></svg>
@@ -824,7 +827,7 @@ function renderTable(){
         </div>
       </td>
     </tr>
-    <tr class="detail-row" id="detail-${ev.id}" style="display:none"><td colspan="19"></td></tr>`;
+    <tr class="detail-row" id="detail-${ev.id}" style="display:none"><td colspan="18"></td></tr>`;
   });
   document.getElementById('tbEvt').innerHTML=h;
 
@@ -893,7 +896,7 @@ function buildHistTable(ev){
     const wCls=w==null?'':(w>0?'w-pos':(w<0?'w-neg':''));
     const wTxt=w==null?'—':(w>0?'+'+w:w);
     return `<tr>
-      <td style="color:var(--text2)">${fs(s.date)}</td>
+      <td style="color:var(--text2)">${fs(parseSnapDate(s.date))}</td>
       <td style="font-weight:600">${s.total||0}</td>
       <td class="${wCls}">${wTxt}</td>
       <td>${s.tm||0}</td><td>${s.eb||0}</td><td style="color:var(--text3)">${s.other||''}</td>
@@ -905,6 +908,7 @@ function buildHistTable(ev){
     <div class="sec-body" style="padding:8px 10px">
       <div class="hist-scroll">
         <table class="hist">
+          <colgroup><col class="h-date"><col class="h-n"><col class="h-n"><col class="h-n"><col class="h-n"><col class="h-n"><col class="h-n"></colgroup>
           <thead><tr><th>Data</th><th>T</th><th>W</th><th>TM</th><th>eB</th><th>Inne</th><th>C</th></tr></thead>
           <tbody>${rows||'<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:12px 0">Brak snapshotów</td></tr>'}</tbody>
         </table>
