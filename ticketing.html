@@ -144,18 +144,19 @@ textarea.form-input{resize:vertical;min-height:52px}
 ═══════════════════════════════════════════════════ */
 .evt-wrap{flex:1;overflow:auto;position:relative}
 table.evt{width:100%;border-collapse:collapse;table-layout:fixed}
-table.evt col.c-chevcalc{width:7%}
+table.evt col.c-chevcalc{width:6.5%}
 table.evt col.c-name{width:11%}
+table.evt col.c-notatka{width:5%}
 table.evt col.c-date{width:7%}
 table.evt col.c-live{width:4.5%}
 table.evt col.c-vip{width:5%}
 table.evt col.c-dni{width:4%}
-table.evt col.c-venue{width:10%}
+table.evt col.c-venue{width:8%}
 table.evt col.c-cena{width:5%}
-table.evt col.c-cap{width:3.5%}
-table.evt col.c-onsale{width:4%}
-table.evt col.c-be{width:4%}
-table.evt col.c-act{width:8%}
+table.evt col.c-cap{width:3%}
+table.evt col.c-onsale{width:3.5%}
+table.evt col.c-be{width:3.5%}
+table.evt col.c-act{width:7%}
 table.evt>thead{position:sticky;top:0;z-index:16}
 table.evt>thead th{font-family:var(--mono);font-size:9px;font-weight:500;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:0 8px;background:var(--bg2);text-align:left;white-space:nowrap;vertical-align:middle;border-bottom:1px solid var(--border);height:28px}
 table.evt>thead th.num{text-align:center}
@@ -443,7 +444,6 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
         <div class="fsec">Dodatkowe</div>
         <div class="fg2">
           <div><div class="form-label">Break Even (puste = 50% CAP)</div><input class="form-input" type="number" id="fBreakEven" placeholder="auto" min="0"></div>
-          <div class="ff"><div class="form-label">Notatki</div><textarea class="form-input" id="fNotes" placeholder="Obserwacje..."></textarea></div>
         </div>
         <div class="form-actions">
           <button class="btn" onclick="closePanel('addPanel')">Anuluj</button>
@@ -457,7 +457,7 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
     <div class="evt-wrap" id="evtWrap">
       <table class="evt" id="evtTable">
         <colgroup>
-          <col class="c-chevcalc"><col class="c-name"><col class="c-date">
+          <col class="c-chevcalc"><col class="c-name"><col class="c-notatka"><col class="c-date">
           <col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live">
           <col class="c-vip"><col class="c-dni"><col class="c-venue"><col class="c-cena"><col class="c-cap"><col class="c-onsale"><col class="c-be">
           <col class="c-act">
@@ -466,6 +466,7 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
           <tr>
             <th></th>
             <th style="cursor:pointer" onclick="sortBy('name')">Artysta</th>
+            <th></th>
             <th style="cursor:pointer" onclick="sortBy('date')">Data</th>
             <th class="num live-start">T</th>
             <th class="num">W</th>
@@ -589,7 +590,7 @@ function notify(msg,t=''){const n=document.createElement('div');n.className='not
 function togglePanel(id){const p=document.getElementById(id),was=p.classList.contains('open');closeAllPanels();if(!was)p.classList.add('open');}
 function closePanel(id){document.getElementById(id).classList.remove('open');}
 function closeAllPanels(){document.querySelectorAll('.overlay-panel').forEach(p=>p.classList.remove('open'));editId=null;document.getElementById('fDeleteBtn').style.display='none';document.getElementById('formTitle').textContent='Dodaj event';clearForm();}
-function clearForm(){['fName','fAltName','fDate','fEventTime','fVenue','fPrice','fCap','fOnSale','fBreakEven','fVip','fTM','fEB','fOther','fComps','fWraps','fNotes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});}
+function clearForm(){['fName','fAltName','fDate','fEventTime','fVenue','fPrice','fCap','fOnSale','fBreakEven','fVip','fTM','fEB','fOther','fComps','fWraps'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});}
 function sortBy(col){if(_sCol===col)_sDir*=-1;else{_sCol=col;_sDir=1;}renderTable();}
 
 /* ── TAB STATE ── */
@@ -802,6 +803,9 @@ function renderTable(){
         </div>
       </td>
       <td class="name-c">${ev.name||''}</td>
+      <td style="text-align:center;padding:0 2px">
+        ${ev.ticketNotes?`<span class="info-btn vip-btn" onclick="toggleShowRow('${ev.id}')" data-tip="${esc(ev.ticketNotes).replace(/"/g,'&quot;')}" title="Notatka biletowa — kliknij, aby otworzyć">Notatka</span>`:''}
+      </td>
       <td class="date-c">${fd(ev.date)}${ev.eventTime?` <span style="color:var(--text3);font-family:var(--mono);font-size:10px">${ev.eventTime}</span>`:''}</td>
       <td class="num-b live-start" style="font-weight:700">${tot2}${trendArrow}</td>
       <td class="num">${liveWHtml}</td>
@@ -811,10 +815,7 @@ function renderTable(){
       <td class="num" style="color:${pctCol}">${ev.cap?pct2+'%':'—'}</td>
       <td class="num live-end" style="color:var(--text3)" title="Comps — pobierane z Listy Gości">${_gc||''}</td>
       <td style="text-align:center;padding:0 2px">
-        <div style="display:inline-flex;gap:2px;align-items:center">
-          ${ev.vip?`<span class="vip-btn" data-tip="${ev.vip.replace(/"/g,'&quot;')}">VIP</span>`:''}
-          ${ev.notes?`<span class="info-btn vip-btn" data-tip="${ev.notes.replace(/"/g,'&quot;')}">Info</span>`:''}
-        </div>
+        ${ev.vip?`<span class="vip-btn" data-tip="${ev.vip.replace(/"/g,'&quot;')}">VIP</span>`:''}
       </td>
       <td style="text-align:center">${dbadge}</td>
       <td><span class="vt" title="${ev.venue||''}">${ev.venue||'—'}</span></td>
@@ -833,7 +834,7 @@ function renderTable(){
         </div>
       </td>
     </tr>
-    <tr class="detail-row" id="detail-${ev.id}" style="display:none"><td colspan="18"></td></tr>`;
+    <tr class="detail-row" id="detail-${ev.id}" style="display:none"><td colspan="19"></td></tr>`;
   });
   document.getElementById('tbEvt').innerHTML=h;
 
@@ -1319,13 +1320,14 @@ async function saveEvent(){
   const gv=id=>document.getElementById(id).value.trim();
   const data={name,date,eventTime:gv('fEventTime'),altName:gv('fAltName'),venue:gv('fVenue'),price:gv('fPrice'),cap:g('fCap'),onSale:gv('fOnSale'),
     breakEven:g('fBreakEven'),vip:gv('fVip'),
-    tm:g('fTM'),eb:g('fEB'),other:g('fOther'),comps:getGuestComps(name,date),wraps:g('fWraps'),notes:gv('fNotes')};
+    tm:g('fTM'),eb:g('fEB'),other:g('fOther'),comps:getGuestComps(name,date),wraps:g('fWraps')};
   if(editId){
     const old=window._events.find(e=>e.id===editId)||{};
     data.addedBy=old.addedBy||curUser;data.addedAt=old.addedAt||Date.now();
     data.updatedBy=curUser;data.updatedAt=Date.now();
     if(old.lastCountedAt)data.lastCountedAt=old.lastCountedAt;
     if(old.ebCap!=null)data.ebCap=old.ebCap;
+    if(old.ticketNotes)data.ticketNotes=old.ticketNotes;
     await window._setDoc(window._doc(window._db,'ticketing_events',editId),data);
     notify('Event zaktualizowany');
   }else{
@@ -1346,7 +1348,7 @@ function openEdit(id){
   F('fCap',ev.cap);F('fOnSale',ev.onSale);F('fBreakEven',ev.breakEven);
   F('fVip',ev.vip);
   F('fTM',ev.tm);F('fEB',ev.eb);F('fOther',ev.other);
-  F('fComps',getGuestComps(ev.name,ev.date));F('fWraps',ev.wraps);F('fNotes',ev.notes);
+  F('fComps',getGuestComps(ev.name,ev.date));F('fWraps',ev.wraps);
   document.querySelectorAll('.overlay-panel').forEach(p=>p.classList.remove('open'));
   document.getElementById('addPanel').classList.add('open');
 }
@@ -1414,8 +1416,8 @@ function generateBackup(){
     ]);
 
     // ── Notatki / VIP / Dodał ──
-    if(ev.notes||ev.vip||ev.addedBy){
-      const noteCell=ev.notes?`Notatki: ${ev.notes}`:'';
+    if(ev.ticketNotes||ev.vip||ev.addedBy){
+      const noteCell=ev.ticketNotes?`Notatki: ${ev.ticketNotes}`:'';
       const vipCell=ev.vip?`VIP: ${ev.vip}`:'';
       const byCell=ev.addedBy?`Dodał: ${ev.addedBy}`:'';
       R.push([noteCell,'','',vipCell,'',byCell]);
