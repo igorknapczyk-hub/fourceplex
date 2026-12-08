@@ -173,13 +173,13 @@ table.evt>tbody>tr.row-past{opacity:.42}
 .live-end{border-right:1px solid var(--border2)}
 
 /* Expand/collapse chevron */
-.chev-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;font-size:8px}
+.chev-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;font-size:8px;flex-shrink:0}
 .chev-btn:hover{background:var(--bg4);color:var(--text)}
 .chev-btn.open{background:var(--accent);border-color:var(--accent);color:#fff}
 .chev-btn svg{transition:transform .15s}
 .chev-btn.open svg{transform:rotate(90deg)}
 
-.calc-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;font-size:10px;line-height:1;flex-shrink:0}
+.calc-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;font-size:12px;line-height:1;flex-shrink:0}
 .calc-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff}
 table.evt>thead th.ctr{text-align:center}
 
@@ -797,7 +797,7 @@ function renderTable(){
       <td style="padding:0 6px">
         <div style="display:flex;align-items:center;gap:6px">
           <span class="chev-btn" onclick="toggleShowRow('${ev.id}')" id="chev-${ev.id}">
-            <svg width="7" height="7" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2l8 6-8 6z"/></svg>
+            <svg width="9" height="9" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2l8 6-8 6z"/></svg>
           </span>
           <span class="calc-btn" onclick="doCountOne('${ev.id}')" title="Zlicz (wymaga API)">⊞</span>
           ${lastCtBlock}
