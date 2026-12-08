@@ -136,166 +136,86 @@ textarea.form-input{resize:vertical;min-height:52px}
 .form-actions{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
 
 /* ═══════════════════════════════════════════════════
-   THREE-PANEL FROZEN TABLE ARCHITECTURE
-
-   [LEFT FROZEN]  |  [MIDDLE SCROLLABLE]  |  [RIGHT FROZEN]
-   Artysta + Data |  Wtorki (scrolluje →)  |  LIVE + Edytuj
-
-   All three panels sync vertical scroll via JS.
-   Middle panel has overflow-x: auto.
-   Left/Right panels have overflow: hidden (no scrollbar).
+   EVENTS TABLE — single responsive table (100% width),
+   z rozwijanym panelem per-show (wykres sprzedaży +
+   historia snapshotów + notatki) zamiast stałego panelu
+   z historycznymi snapshotami.
 ═══════════════════════════════════════════════════ */
-.tri-wrap{
-  flex: 1;
-  display: flex;
-  overflow: hidden;
-  position: relative;
-}
+.evt-wrap{flex:1;overflow:auto;position:relative}
+table.evt{width:100%;border-collapse:collapse;table-layout:fixed}
+table.evt col.c-chev{width:2.5%}
+table.evt col.c-calc{width:5%}
+table.evt col.c-name{width:11%}
+table.evt col.c-date{width:6%}
+table.evt col.c-vip{width:6%}
+table.evt col.c-dni{width:4%}
+table.evt col.c-venue{width:8.5%}
+table.evt col.c-cena{width:6%}
+table.evt col.c-cap{width:4%}
+table.evt col.c-onsale{width:4.5%}
+table.evt col.c-be{width:4.5%}
+table.evt col.c-live{width:4.5%}
+table.evt col.c-act{width:6.5%}
+table.evt thead{position:sticky;top:0;z-index:16}
+table.evt thead th{font-family:var(--mono);font-size:9px;font-weight:500;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:0 8px;background:var(--bg2);text-align:left;white-space:nowrap;vertical-align:middle;border-bottom:1px solid var(--border);height:28px}
+table.evt thead th.num{text-align:right;padding-right:9px}
+table.evt tbody tr.row-main{height:34px}
+table.evt tbody tr.row-main td{padding:0 8px;height:34px;max-height:34px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:12px;color:var(--text2)}
+table.evt tbody tr.row-main:hover td{background:var(--bg2)}
+table.evt tbody tr.row-urgent td:first-child{border-left:3px solid var(--red)}
+table.evt tbody tr.row-warn   td:first-child{border-left:3px solid var(--amber)}
+table.evt tbody tr.row-ok     td:first-child{border-left:3px solid var(--teal)}
+table.evt tbody tr.row-past{opacity:.42}
 
-/* LEFT frozen panel — Name + Date */
-.pan-left{
-  flex-shrink: 0;
-  width: 234px; /* 34 + 120 + 80 */
-  border-right: 2px solid var(--border2);
-  background: var(--bg);
-  z-index: 20;
-  overflow-y: scroll;
-  overflow-x: hidden;
-  scrollbar-width: none;
-}
-.pan-left::-webkit-scrollbar{display:none}
-.pan-left table{border-collapse:collapse;table-layout:fixed;width:234px}
+/* Expand/collapse chevron */
+.chev-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;font-size:8px}
+.chev-btn:hover{background:var(--bg4);color:var(--text)}
+.chev-btn.open{background:var(--accent);border-color:var(--accent);color:#fff}
+.chev-btn svg{transition:transform .15s}
+.chev-btn.open svg{transform:rotate(90deg)}
 
-/* MIDDLE scrollable panel — Tuesday history blocks */
-.pan-mid{
-  flex: 1;
-  overflow-x: auto;
-  overflow-y: auto;
-  background: var(--bg);
-  min-width: 0;
-}
-.pan-mid table{border-collapse:collapse;table-layout:fixed}
+/* ── EXPAND PANEL — wykres sprzedaży + historia snapshotów + notatki ── */
+tr.detail-row td{padding:0;border-bottom:1px solid var(--border2);background:var(--bg)}
+.detail-outer{background:var(--bg)}
+.detail-barometer{padding:14px 16px 0}
+.detail-wrap{display:flex;gap:14px;padding:14px 16px;align-items:stretch}
+.detail-chart{flex:1 1 auto;min-width:0;display:flex}
+.detail-hist{flex:0 1 380px;min-width:260px;display:flex}
+.detail-notes{flex:0 1 380px;min-width:260px;display:flex}
 
-/* RIGHT frozen panel — LIVE block + actions (sits between left and middle) */
-.pan-right{
-  flex-shrink: 0;
-  border-right: 2px solid rgba(200,240,96,.22);
-  background: var(--bg);
-  z-index: 20;
-  overflow-y: scroll;
-  overflow-x: hidden;
-  scrollbar-width: none;
-  /* width set dynamically */
-}
-.pan-right::-webkit-scrollbar{display:none}
-.pan-right table{border-collapse:collapse;table-layout:fixed}
+.sec-card{background:var(--bg);overflow:hidden;height:320px;display:flex;flex-direction:column;flex:1;min-width:0}
+.sec-head{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.sec-title{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3)}
+.sec-body{padding:12px 14px;flex:1;min-height:0;display:flex;flex-direction:column}
+.chart-view-toggle{display:flex;gap:2px;background:var(--bg3);border-radius:6px;padding:2px}
+.cvt-btn{font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--text2);background:transparent;border:none;border-radius:5px;padding:4px 9px;cursor:pointer;transition:all .15s}
+.cvt-btn:hover{color:var(--text)}
+.cvt-btn.active{background:var(--bg);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.chart-wrap{position:relative;width:100%;flex:1;min-height:0;overflow:hidden}
+.chart-wrap svg{width:100%;height:100%;display:block}
+.hist-scroll{flex:1;min-height:0;overflow-y:auto}
 
-/* Shared thead styles — thead itself is the sticky unit (prevents r1/r2 sub-pixel sliding) */
-.pan-left thead,
-.pan-mid  thead,
-.pan-right thead{
-  position: sticky;
-  top: 0;
-  z-index: 16;
-}
-.pan-left table thead th,
-.pan-mid  table thead th,
-.pan-right table thead th{
-  font-family: var(--mono);
-  font-size: 9px;
-  font-weight: 500;
-  color: var(--text3);
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  padding: 0 8px;
-  background: var(--bg2);
-  text-align: left;
-  white-space: nowrap;
-  position: relative;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--border);
-}
-.pan-left  table thead th.r1,
-.pan-mid   table thead th.r1,
-.pan-right table thead th.r1{ height:0; padding:0; font-size:0; overflow:hidden; border-bottom:none; }
-.snap-sep{border-left:1px solid rgba(0,0,0,.22)!important}
-.pan-left  table thead th.r2,
-.pan-mid   table thead th.r2,
-.pan-right table thead th.r2{ height:18px; }
+.sales-barometer{padding:8px 11px;border-radius:8px;font-size:11px;line-height:1.5}
+.sales-barometer b{font-size:11.5px}
+.sales-barometer.ok{background:rgba(52,211,153,.1);color:var(--teal)}
+.sales-barometer.warn{background:rgba(251,191,36,.1);color:var(--amber)}
+.sales-barometer.bad{background:rgba(248,113,113,.1);color:var(--red)}
+.sales-barometer.neutral{background:var(--bg2);color:var(--text2)}
+.sales-barometer .sb-sugg{color:var(--text);font-weight:400;margin-top:3px}
 
-/* Date-group header */
-.dg{text-align:center!important;color:var(--text3);border-left:1px solid rgba(255,255,255,.06)}
-.dg.live-hdr{color:var(--accent);border-left:1px solid rgba(200,240,96,.25);background:var(--bg2)!important}
+table.hist{width:100%;border-collapse:collapse}
+table.hist th{font-family:var(--mono);font-size:8.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);text-align:right;padding:4px 6px;border-bottom:1px solid var(--border2)}
+table.hist th:first-child,table.hist td:first-child{text-align:left}
+table.hist td{font-family:var(--mono);font-size:10.5px;text-align:right;padding:4px 6px;border-bottom:1px solid var(--border)}
+table.hist tr:last-child td{border-bottom:none}
+table.hist td.w-pos{color:var(--teal)}
+table.hist td.w-neg{color:var(--red)}
 
-/* TD base */
-.pan-left  table td,
-.pan-mid   table td,
-.pan-right table td{
-  padding: 0 8px;
-  font-size: 12px;
-  color: var(--text2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: middle;
-  height: 34px;
-}
+.notes-ta{flex:1;width:100%;border:none;outline:none;resize:none;font-family:var(--sans);font-size:12.5px;line-height:1.55;color:var(--text);background:transparent}
+.notes-ta::placeholder{color:var(--text3)}
+.notes-status{font-family:var(--mono);font-size:9px;color:var(--text3);white-space:nowrap}
 
-/* Row state indicators — left border on first cell of left panel */
-.pan-left table tr.row-urgent td:first-child{border-left:3px solid var(--red)}
-.pan-left table tr.row-warn   td:first-child{border-left:3px solid var(--amber)}
-.pan-left table tr.row-ok     td:first-child{border-left:3px solid var(--teal)}
-.pan-left table tr.row-past{opacity:.42}
-
-/* Hover sync */
-.pan-left  table tr.h td,
-.pan-mid   table tr.h td,
-.pan-right table tr.h td{background:var(--bg2)}
-
-/* Cell flavours */
-td.name-c{color:var(--text);font-size:11px;font-weight:500}
-td.date-c{font-family:var(--mono);font-size:11px;color:var(--text3)}
-td.num{font-family:var(--mono);font-size:11px;text-align:right;padding-right:9px}
-td.num-b{font-family:var(--mono);font-size:12px;font-weight:500;text-align:right;padding-right:9px;color:var(--text)}
-td.live-bg{background:#F6F4EC}
-td.num.live-bg{background:#F6F4EC}
-td.num-b.live-bg{background:#F6F4EC}
-th.live-bg{background:#F6F4EC!important}
-
-/* PCT bar */
-.pct-w{display:flex;align-items:center;gap:5px;justify-content:flex-end}
-.pct-bar{width:28px;height:3px;background:var(--bg4);border-radius:2px;flex-shrink:0;overflow:hidden}
-.pct-fill{height:3px;border-radius:2px}
-.pct-n{font-family:var(--mono);font-size:10px;min-width:30px;text-align:right}
-
-/* Days badge */
-.db{font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:3px;white-space:nowrap;display:inline-block}
-.dp{color:var(--text3);border:1px solid var(--border)}
-.du{color:var(--red);background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2)}
-.ds{color:var(--amber);background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.18)}
-.do{color:var(--teal);background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.18)}
-
-/* Venue tag */
-.vt{font-family:var(--mono);font-size:9px;color:var(--blue);background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.2);padding:2px 6px;border-radius:3px;display:inline-block;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-/* Calc button */
-.calc-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:3px;border:1px solid var(--border);background:var(--bg3);color:var(--text3);cursor:pointer;transition:all .15s;font-size:10px;flex-shrink:0}
-.calc-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(200,240,96,.06)}
-
-/* Break-even */
-.be-v{font-family:var(--mono);font-size:11px;color:var(--text3)}
-.be-hit{color:var(--teal)!important;font-weight:500}
-
-/* Inline edit */
-.ec{cursor:pointer}.ec:hover{background:var(--bg4)!important}
-.ie{width:52px;background:var(--bg3);border:1px solid var(--accent);color:var(--text);font-family:var(--mono);font-size:11px;padding:2px 5px;border-radius:3px;outline:none;text-align:right}
-
-/* Block separator */
-.bl-sep{border-left:1px solid rgba(255,255,255,.05)!important}
-
-/* Enforce identical row heights across all three panels */
-.pan-left table tr,.pan-mid table tr,.pan-right table tr{height:34px}
-.pan-left table td,.pan-mid table td,.pan-right table td{height:34px;max-height:34px}
+#chart-tooltip{position:fixed;background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:9px 12px;font-size:11px;font-family:var(--mono);color:var(--text);font-weight:500;max-width:260px;line-height:1.65;z-index:9999;pointer-events:none;display:none;box-shadow:0 4px 20px rgba(0,0,0,.22);white-space:pre-wrap;word-break:break-word}
 
 /* TABS */
 .tab-bar{display:flex;border-bottom:1px solid var(--border);background:#ffffff;flex-shrink:0;padding:0 2px}
@@ -521,42 +441,40 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
       </div>
     </div>
 
-    <!-- THREE-PANEL TABLE WRAPPER -->
-    <div class="tri-wrap" id="triWrap">
-      <!-- LEFT: frozen Name + Date -->
-      <div class="pan-left" id="panLeft">
-        <table>
-          <thead>
-            <tr>
-              <th class="r1" style="width:34px"></th>
-              <th class="r1" style="width:120px"></th>
-              <th class="r1" style="width:80px"></th>
-            </tr>
-            <tr>
-              <th class="r2" style="width:34px"></th>
-              <th class="r2" style="width:120px;cursor:pointer" onclick="sortBy('name')">Artysta</th>
-              <th class="r2" style="width:80px;cursor:pointer" onclick="sortBy('date')">Data</th>
-            </tr>
-          </thead>
-          <tbody id="tbLeft"></tbody>
-        </table>
-      </div>
-
-      <!-- RIGHT: frozen LIVE block + actions (between left and middle) -->
-      <div class="pan-right" id="panRight">
-        <table id="tblRight">
-          <thead id="thdRight"></thead>
-          <tbody id="tbRight"></tbody>
-        </table>
-      </div>
-
-      <!-- MIDDLE: scrollable Tuesday history -->
-      <div class="pan-mid" id="panMid">
-        <table id="tblMid">
-          <thead id="thdMid"></thead>
-          <tbody id="tbMid"></tbody>
-        </table>
-      </div>
+    <!-- EVENTS TABLE -->
+    <div class="evt-wrap" id="evtWrap">
+      <table class="evt" id="evtTable">
+        <colgroup>
+          <col class="c-chev"><col class="c-calc"><col class="c-name"><col class="c-date"><col class="c-vip">
+          <col class="c-dni"><col class="c-venue"><col class="c-cena"><col class="c-cap"><col class="c-onsale"><col class="c-be">
+          <col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live">
+          <col class="c-act">
+        </colgroup>
+        <thead>
+          <tr>
+            <th></th>
+            <th></th>
+            <th style="cursor:pointer" onclick="sortBy('name')">Artysta</th>
+            <th style="cursor:pointer" onclick="sortBy('date')">Data</th>
+            <th></th>
+            <th>Dni</th>
+            <th>Venue</th>
+            <th>Cena</th>
+            <th class="num">CAP</th>
+            <th>Onsale</th>
+            <th class="num">BE</th>
+            <th class="num live-bg">T</th>
+            <th class="num live-bg">W</th>
+            <th class="num live-bg">TM</th>
+            <th class="num live-bg">eB</th>
+            <th class="num live-bg">Inne</th>
+            <th class="num live-bg">%</th>
+            <th class="num live-bg">C</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbEvt"></tbody>
+      </table>
     </div>
   </div>
 </div>
@@ -630,7 +548,7 @@ window.dispatchEvent(new Event('fb-ready'));
 
 /* ── TOPBAR NOTIFS (Jaszczurze Sprawy) ── */
 (function(){
-  const PROMOTOR=['Radek','Igor'];
+  const PROMOTOR=['Radek','Igor','Anthony'];
   const SK='fourceplex_current_user';
   let _prev=null;
   function getA(t){return Array.isArray(t.assignees)?t.assignees:t.assignee?[t.assignee]:[];}
@@ -669,7 +587,6 @@ function switchTab(t){
   _activeTab=t;
   document.getElementById('tabActive').classList.toggle('active',t==='active');
   document.getElementById('tabPast').classList.toggle('active',t==='past');
-  const pm=document.getElementById('panMid');if(pm)pm._firstRender=undefined;
   renderTable();
 }
 
@@ -764,6 +681,13 @@ function renderMobileCards(){
   host.innerHTML=html||'<div style="font-family:var(--mono);font-size:11px;color:var(--text3);text-align:center;padding:30px">Brak eventów</div>';
 }
 
+/* ── RENDER TABLE (single table, 100% width) ── */
+let openRow=null;
+let _notesTimers={};
+window._ticketNotesDraft=window._ticketNotesDraft||{};
+
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+
 function renderTable(){
   const evs=window._events||[];
   const q=(document.getElementById('searchInput')?.value||'').toLowerCase();
@@ -798,90 +722,24 @@ function renderTable(){
   const _tc=document.getElementById('topCount');if(_tc)_tc.textContent=rows.length;
 
   const allSnaps=window._snaps||{};
-  const dateSet=new Set();
-  rows.forEach(ev=>{(allSnaps[ev.id]||[]).forEach(s=>dateSet.add(s.date));});
   const parseSnapDate=s=>{const p=s.split('.');return new Date(+p[2],+p[1]-1,+p[0]);};
-  const snapDates=[...dateSet].sort((a,b)=>parseSnapDate(b)-parseSnapDate(a)).filter(d=>parseSnapDate(d).getDay()===2);
 
-  // Column widths — calc wider to fit timestamp+button side by side
-  const LW={calc:58,name:220,date:93,vip:10};
-  const LEFT_W=Object.values(LW).reduce((s,v)=>s+v,0);
-  const SW={dni:52,venue:118,cena:62,cap:52,onsale:60,be:60};
-  const BW={t:62,w:46,tm:58,eb:58,oth:52,pct:46,c:46};
-  const BLOCK_W=Object.values(BW).reduce((s,v)=>s+v,0);
-  const BCOLS=['T','W','TM','eB','Inne','%','C'];
-
-  // LEFT PANEL THEAD
-  const lpW=LW.calc+LW.name+LW.date+LW.vip;
-  const lpThead=`
-  <colgroup>
-    <col style="width:${LW.calc}px"><col style="width:${LW.name}px"><col style="width:${LW.date}px"><col style="width:${LW.vip}px">
-  </colgroup>
-  <tr>
-    <th class="r2"></th>
-    <th class="r2" style="cursor:pointer" onclick="sortBy('name')">Artysta</th>
-    <th class="r2" style="cursor:pointer" onclick="sortBy('date')">Data</th>
-    <th class="r2"></th>
-  </tr>`;
-  const lpTable=document.querySelector('#panLeft table');
-  if(lpTable){lpTable.querySelector('thead').innerHTML=lpThead;lpTable.style.width=lpW+'px';}
-  document.getElementById('panLeft').style.width=lpW+'px';
-
-  // MIDDLE PANEL THEAD
-  let cg='<colgroup>';
-  Object.values(SW).forEach(w=>cg+=`<col style="width:${w}px">`);
-  snapDates.forEach(()=>Object.values(BW).forEach(w=>cg+=`<col style="width:${w}px">`));
-  cg+='</colgroup>';
-  let r2='<tr>';
-  const SHDRS=['Dni','Venue','Cena','CAP','Onsale','BE'];
-  Object.values(SW).forEach((w,i)=>r2+=`<th class="r2" style="width:${w}px">${SHDRS[i]}</th>`);
-  snapDates.forEach(d=>{
-    Object.values(BW).forEach((w,ci)=>{
-      const sepClass=ci===0?' snap-sep':'';
-      r2+=`<th class="r2${sepClass}" data-date="${d}" style="width:${w}px;text-align:right;padding-right:8px">${BCOLS[ci]}</th>`;
-    });
-  });
-  r2+='</tr>';
-  const midW=Object.values(SW).reduce((s,v)=>s+v,0)+snapDates.length*BLOCK_W;
-  document.getElementById('thdMid').innerHTML=cg+r2;
-  document.getElementById('tblMid').style.width=midW+'px';
-  document.getElementById('tblMid').style.minWidth=midW+'px';
-
-  // RIGHT PANEL — LIVE cols
-  const RL={t:68,w:54,tm:54,eb:54,oth:54,pct:54,c:54,act:54};
-  const RL_W=Object.values(RL).reduce((s,v)=>s+v,0);
-  document.getElementById('panRight').style.width=RL_W+'px';
-  document.getElementById('panRight').style.display='';
-  document.getElementById('panRight').style.borderRight='2px solid rgba(200,155,30,.2)';
-  document.getElementById('tblRight').style.width=RL_W+'px';
-  const rcg=`<colgroup><col style="width:${RL.t}px"><col style="width:${RL.w}px"><col style="width:${RL.tm}px"><col style="width:${RL.eb}px"><col style="width:${RL.oth}px"><col style="width:${RL.pct}px"><col style="width:${RL.c}px"><col style="width:${RL.act}px"></colgroup>`;
-  const rr2=`<tr>
-    <th class="r2 live-bg" style="width:${RL.t}px;text-align:right;padding-right:8px;border-left:1px solid rgba(200,155,30,.18)">T</th>
-    <th class="r2 live-bg" style="width:${RL.w}px;text-align:right;padding-right:8px">W</th>
-    <th class="r2 live-bg" style="width:${RL.tm}px;text-align:right;padding-right:8px">TM</th>
-    <th class="r2 live-bg" style="width:${RL.eb}px;text-align:right;padding-right:8px">eB</th>
-    <th class="r2 live-bg" style="width:${RL.oth}px;text-align:right;padding-right:8px">Inne</th>
-    <th class="r2 live-bg" style="width:${RL.pct}px;text-align:right;padding-right:8px">%</th>
-    <th class="r2 live-bg" style="width:${RL.c}px;text-align:right;padding-right:8px">C</th>
-    <th class="r2 live-bg" style="width:${RL.act}px"></th>
-  </tr>`;
-  document.getElementById('thdRight').innerHTML=rcg+rr2;
-
-  // BUILD ROWS
-  let lH='', mH='';
+  let h='';
   rows.forEach(ev=>{
     const days=daysLeft(ev.date);
-    const tot=(ev.tm||0)+(ev.eb||0)+(ev.other||0);
-    const pct=ev.cap?Math.round(tot/ev.cap*100):0;
+    const _gc=getGuestComps(ev.name,ev.date);
+    const eb2=Math.max(0,(ev.eb||0)-_gc);
+    const tot2=Math.max(0,(ev.tm||0)+eb2+(ev.other||0));
+    const pct2=ev.cap?Math.round(tot2/ev.cap*100):0;
     const be=ev.breakEven||(ev.cap?Math.round(ev.cap*.5):0);
-    const beHit=be>0&&tot>=be;
+    const beHit=be>0&&tot2>=be;
 
     let rc;
     if(days<-2)rc='row-past';
     else if(days<=7)rc='row-urgent';
     else if(days<=21)rc='row-warn';
     else rc='row-ok';
-    if(pct>=100)rc='row-ok';
+    if(pct2>=100)rc='row-ok';
 
     let dbadge;
     if(days<0)dbadge=`<span class="db dp">${days}d</span>`;
@@ -889,98 +747,12 @@ function renderTable(){
     else if(days<=21)dbadge=`<span class="db ds">${days}d</span>`;
     else dbadge=`<span class="db do">${days}d</span>`;
 
-    const pctCol=pctColor(pct);
+    const pctCol=pctColor(pct2);
 
-    // LEFT ROW — [timestamp | ⊞ | alert] | name | date  (all in one line → fixed 34px height)
-    let lastCtBlock='';
-    if(ev.lastCountedAt){
-      const _d=new Date(ev.lastCountedAt);
-      const _dd=_d.getDate(),_mm=_d.getMonth()+1;
-      const _hh=String(_d.getHours()).padStart(2,'0'),_mn=String(_d.getMinutes()).padStart(2,'0');
-      lastCtBlock=`<div style="font-family:var(--mono);font-size:8px;color:var(--text3);line-height:1.25;white-space:nowrap;text-align:right;flex-shrink:0">${_dd}.${_mm}<br>${_hh}:${_mn}</div>`;
-    }
-    lH+=`<tr class="${rc}" data-id="${ev.id}">
-      <td style="width:${LW.calc}px;text-align:center;padding:0 2px;height:34px">
-        <div style="display:flex;align-items:center;justify-content:center;gap:3px;height:100%">
-          ${lastCtBlock}
-          <span class="calc-btn" onclick="doCountOne('${ev.id}')" title="Zlicz (wymaga API)">⊞</span>
-        </div>
-      </td>
-      <td class="name-c" style="width:${LW.name}px">${ev.name}</td>
-      <td class="date-c" style="width:${LW.date}px">${fd(ev.date)}${ev.eventTime?` <span style="color:var(--text3);font-family:var(--mono);font-size:10px">${ev.eventTime}</span>`:''}</td>
-      <td style="width:${LW.vip}px;text-align:center;padding:0 2px">
-        <div style="display:inline-flex;gap:2px;align-items:center">
-          ${ev.vip?`<span class="vip-btn" data-tip="${ev.vip.replace(/"/g,'&quot;')}">VIP</span>`:''}
-          ${ev.notes?`<span class="info-btn vip-btn" data-tip="${ev.notes.replace(/"/g,'&quot;')}">Info</span>`:''}
-        </div>
-      </td>
-    </tr>`;
-
-    // MIDDLE ROW
-    let mr=`<tr class="${rc}" data-id="${ev.id}">`;
-    mr+=`<td style="width:${SW.dni}px">${dbadge}</td>`;
-    mr+=`<td style="width:${SW.venue}px"><span class="vt" title="${ev.venue||''}">${ev.venue||'—'}</span></td>`;
-    mr+=`<td style="width:${SW.cena}px;font-family:var(--mono);font-size:10px;color:var(--text3)">${ev.price||'—'}</td>`;
-    mr+=`<td class="num" style="width:${SW.cap}px;color:var(--text3)">${ev.cap||'—'}</td>`;
-    mr+=`<td style="width:${SW.onsale}px;font-family:var(--mono);font-size:10px;color:var(--text3)">${ev.onSale?fs(ev.onSale):'—'}</td>`;
-    const beHtml=be?(beHit?`<span class="be-v be-hit">${be}</span>`:`<span class="be-v">${be}</span>`):'—';
-    mr+=`<td style="width:${SW.be}px;text-align:right;padding-right:8px">${beHtml}</td>`;
-
-    snapDates.forEach((dt,di)=>{
-      const s=(allSnaps[ev.id]||[]).find(x=>x.date===dt);
-      const isReal=s&&s.createdBy!=='seed';
-      if(isReal){
-        const sp=s.pct||0;
-        // Wraps = diff vs previous Tuesday snapshot (only if previous is also real)
-        const prevDt=di+1<snapDates.length?snapDates[di+1]:null;
-        const sPrev=prevDt?(allSnaps[ev.id]||[]).find(x=>x.date===prevDt):null;
-        const isPrevReal=sPrev&&sPrev.createdBy!=='seed';
-        // W w historii = zmiana samej sprzedaży między snapshotami (bez comps)
-        const wDiff=isPrevReal?((s.tm||0)+(s.eb||0)+(s.other||0))-((sPrev.tm||0)+(sPrev.eb||0)+(sPrev.other||0)):null;
-        const wHtml=wDiff!=null?`<span style="color:${wDiff>0?'var(--teal)':wDiff<0?'var(--red)':'var(--text2)'}">${wDiff>0?'+':''}${wDiff}</span>`:'—';
-        mr+=`<td class="num-b snap-sep" data-date="${dt}" style="width:${BW.t}px">${s.total||0}</td>`;
-        mr+=`<td class="num" data-date="${dt}" style="width:${BW.w}px">${wHtml}</td>`;
-        mr+=`<td class="num" data-date="${dt}" style="width:${BW.tm}px">${s.tm||0}</td>`;
-        mr+=`<td class="num" data-date="${dt}" style="width:${BW.eb}px">${s.eb||0}</td>`;
-        mr+=`<td class="num" data-date="${dt}" style="width:${BW.oth}px;color:var(--text2)">${s.other||''}</td>`;
-        mr+=`<td class="num" data-date="${dt}" style="width:${BW.pct}px;color:${pctColor(sp)}">${ev.cap?sp+'%':'—'}</td>`;
-        mr+=`<td class="num" data-date="${dt}" style="width:${BW.c}px;color:var(--text3)">${s.comps||''}</td>`;
-      }else{
-        // No real data — show XX (nie wymyślamy liczb)
-        const xxStyle='color:var(--text3);letter-spacing:.04em';
-        mr+=`<td class="num snap-sep" data-date="${dt}" style="width:${BW.t}px;${xxStyle}">XX</td>`;
-        ['w','tm','eb','oth'].forEach(k=>mr+=`<td class="num" data-date="${dt}" style="width:${BW[k]}px;${xxStyle}">XX</td>`);
-        mr+=`<td data-date="${dt}" style="width:${BW.pct}px"></td>`;
-        mr+=`<td class="num" data-date="${dt}" style="width:${BW.c}px;color:var(--text3)">—</td>`;
-      }
-    });
-    mr+='</tr>';
-    mH+=mr;
-  });
-
-  document.getElementById('tbLeft').innerHTML=lH;
-  document.getElementById('tbMid').innerHTML=mH;
-  // RIGHT PANEL ROWS
-  let rH='';
-  rows.forEach(ev=>{
-    const days=daysLeft(ev.date);
-    const _gc=getGuestComps(ev.name,ev.date);
-    const eb2=Math.max(0,(ev.eb||0)-_gc);
-    const tot2=Math.max(0,(ev.tm||0)+eb2+(ev.other||0));
-    const pct2=ev.cap?Math.round(tot2/ev.cap*100):0;
-    let rc2;
-    if(days<-2)rc2='row-past';
-    else if(days<=7)rc2='row-urgent';
-    else if(days<=21)rc2='row-warn';
-    else rc2='row-ok';
-    if(pct2>=100)rc2='row-ok';
-    const pctCol2=pctColor(pct2);
-    // LIVE Wraps = diff vs last real Tuesday snapshot
     const evRealTue=(allSnaps[ev.id]||[])
       .filter(s=>s.createdBy!=='seed'&&parseSnapDate(s.date).getDay()===2)
       .sort((a,b)=>parseSnapDate(b.date)-parseSnapDate(a.date));
     const lastRS=evRealTue[0];
-    // W = zmiana samej sprzedaży (tm+eb+other), bez comps po obu stronach
     const liveRaw=(ev.tm||0)+(ev.eb||0)+(ev.other||0);
     const snapRaw=lastRS!=null?((lastRS.tm||0)+(lastRS.eb||0)+(lastRS.other||0)):null;
     const liveWDiff=snapRaw!=null?liveRaw-snapRaw:null;
@@ -997,15 +769,51 @@ function renderTable(){
       if(trend<0)return`<span style="color:var(--red);font-size:10px;margin-left:3px">↓</span>`;
       return`<span style="color:var(--text2);font-size:10px;margin-left:3px">→</span>`;
     })();
-    rH+=`<tr class="${rc2}" data-id="${ev.id}">
-      <td class="num-b live-bg" style="width:${RL.t}px;font-weight:700;border-left:1px solid rgba(200,155,30,.12)">${tot2}${trendArrow}</td>
-      <td class="num live-bg" style="width:${RL.w}px">${liveWHtml}</td>
-      <td class="num live-bg" style="width:${RL.tm}px">${ev.tm||0}</td>
-      <td class="num live-bg" style="width:${RL.eb}px">${eb2}</td>
-      <td class="num live-bg ec" style="width:${RL.oth}px;color:var(--text3)" data-val="${ev.other||0}" onclick="iEdit(this,'${ev.id}','other')" title="Inne — kliknij żeby edytować">${ev.other||''}</td>
-      <td class="num live-bg" style="width:${RL.pct}px;color:${pctCol2}">${ev.cap?pct2+'%':'—'}</td>
-      <td class="num live-bg" style="width:${RL.c}px;color:var(--text3)" title="Comps — pobierane z Listy Gości">${_gc||''}</td>
-      <td style="width:${RL.act}px;padding:0 5px;background:#F6F4EC">
+
+    let lastCtBlock='';
+    if(ev.lastCountedAt){
+      const _d=new Date(ev.lastCountedAt);
+      const _dd=_d.getDate(),_mm=_d.getMonth()+1;
+      const _hh=String(_d.getHours()).padStart(2,'0'),_mn=String(_d.getMinutes()).padStart(2,'0');
+      lastCtBlock=`<div style="font-family:var(--mono);font-size:8px;color:var(--text3);line-height:1.25;white-space:nowrap;text-align:right;flex-shrink:0">${_dd}.${_mm}<br>${_hh}:${_mn}</div>`;
+    }
+
+    const beHtml=be?(beHit?`<span class="be-v be-hit">${be}</span>`:`<span class="be-v">${be}</span>`):'—';
+
+    h+=`<tr class="row-main ${rc}" data-id="${ev.id}">
+      <td style="text-align:center">
+        <span class="chev-btn" onclick="toggleShowRow('${ev.id}')" id="chev-${ev.id}">
+          <svg width="7" height="7" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2l8 6-8 6z"/></svg>
+        </span>
+      </td>
+      <td style="text-align:center;padding:0 4px">
+        <div style="display:flex;align-items:center;justify-content:center;gap:3px">
+          ${lastCtBlock}
+          <span class="calc-btn" onclick="doCountOne('${ev.id}')" title="Zlicz (wymaga API)">⊞</span>
+        </div>
+      </td>
+      <td class="name-c">${ev.name||''}</td>
+      <td class="date-c">${fd(ev.date)}${ev.eventTime?` <span style="color:var(--text3);font-family:var(--mono);font-size:10px">${ev.eventTime}</span>`:''}</td>
+      <td style="text-align:center;padding:0 2px">
+        <div style="display:inline-flex;gap:2px;align-items:center">
+          ${ev.vip?`<span class="vip-btn" data-tip="${ev.vip.replace(/"/g,'&quot;')}">VIP</span>`:''}
+          ${ev.notes?`<span class="info-btn vip-btn" data-tip="${ev.notes.replace(/"/g,'&quot;')}">Info</span>`:''}
+        </div>
+      </td>
+      <td>${dbadge}</td>
+      <td><span class="vt" title="${ev.venue||''}">${ev.venue||'—'}</span></td>
+      <td style="font-family:var(--mono);font-size:10px;color:var(--text3)">${ev.price||'—'}</td>
+      <td class="num" style="color:var(--text3)">${ev.cap||'—'}</td>
+      <td style="font-family:var(--mono);font-size:10px;color:var(--text3)">${ev.onSale?fs(ev.onSale):'—'}</td>
+      <td class="num">${beHtml}</td>
+      <td class="num-b live-bg" style="font-weight:700">${tot2}${trendArrow}</td>
+      <td class="num live-bg">${liveWHtml}</td>
+      <td class="num live-bg">${ev.tm||0}</td>
+      <td class="num live-bg">${eb2}</td>
+      <td class="num live-bg ec" data-val="${ev.other||0}" onclick="iEdit(this,'${ev.id}','other')" title="Inne — kliknij żeby edytować" style="color:var(--text3)">${ev.other||''}</td>
+      <td class="num live-bg" style="color:${pctCol}">${ev.cap?pct2+'%':'—'}</td>
+      <td class="num live-bg" style="color:var(--text3)" title="Comps — pobierane z Listy Gości">${_gc||''}</td>
+      <td class="live-bg" style="padding:0 5px">
         <div style="display:flex;gap:4px;justify-content:flex-end;align-items:center">
           <span class="icon-btn edit" onclick="openEdit('${ev.id}')" title="Edytuj">
             <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11 2l3 3-9 9H2v-3L11 2z"/></svg>
@@ -1015,46 +823,337 @@ function renderTable(){
           </span>
         </div>
       </td>
-    </tr>`;
+    </tr>
+    <tr class="detail-row" id="detail-${ev.id}" style="display:none"><td colspan="19"></td></tr>`;
   });
-  document.getElementById('tbRight').innerHTML=rH;
+  document.getElementById('tbEvt').innerHTML=h;
 
-  initScrollSync();
-  bindHover();
-
-  const pm=document.getElementById('panMid');
-  if(pm&&pm._firstRender!==false){
-    pm._firstRender=false;
-    setTimeout(()=>{pm.scrollLeft=0;},50);
+  if(openRow&&rows.some(ev=>ev.id===openRow)){
+    expandShowRow(openRow);
+  }else{
+    openRow=null;
   }
-  renderMobileCards();
 }
 
-/* ── SCROLL SYNC — left + mid + right ── */
-let _sl=false;
-function initScrollSync(){
-  const L=document.getElementById('panLeft');
-  const M=document.getElementById('panMid');
-  const R=document.getElementById('panRight');
-  if(!L||!M||L._ss)return;
-  L._ss=M._ss=true;
-  const panels=[L,M,R].filter(Boolean);
-  panels.forEach(src=>{
-    src.addEventListener('scroll',()=>{
-      if(_sl)return;_sl=true;
-      panels.forEach(p=>{if(p!==src)p.scrollTop=src.scrollTop;});
-      _sl=false;
-    });
+/* ── EXPAND/COLLAPSE — per-show panel (wykres + historia + notatki) ── */
+function toggleShowRow(id){
+  if(openRow===id){collapseShowRow(id);return;}
+  if(openRow)collapseShowRow(openRow);
+  expandShowRow(id);
+}
+
+function collapseShowRow(id){
+  const tr=document.getElementById('detail-'+id);
+  const chev=document.getElementById('chev-'+id);
+  if(tr)tr.style.display='none';
+  if(chev)chev.classList.remove('open');
+  if(openRow===id)openRow=null;
+}
+
+function expandShowRow(id){
+  const ev=(window._events||[]).find(e=>e.id===id);
+  const tr=document.getElementById('detail-'+id);
+  const chev=document.getElementById('chev-'+id);
+  if(!ev||!tr)return;
+  const td=tr.querySelector('td');
+  td.innerHTML=`<div class="detail-outer">
+    <div class="detail-barometer" id="sb-${id}"></div>
+    <div class="detail-wrap">
+      <div class="detail-chart">${buildChartShell(id)}</div>
+      <div class="detail-hist">${buildHistTable(ev)}</div>
+      <div class="detail-notes">${buildNotesCard(ev)}</div>
+    </div>
+  </div>`;
+  tr.style.display='table-row';
+  if(chev)chev.classList.add('open');
+  openRow=id;
+  drawTicketChart(id,ev);
+}
+
+let _ticketResizeT=null;
+window.addEventListener('resize',()=>{
+  clearTimeout(_ticketResizeT);
+  _ticketResizeT=setTimeout(()=>{
+    if(openRow){
+      const ev=(window._events||[]).find(e=>e.id===openRow);
+      if(ev)drawTicketChart(openRow,ev);
+    }
+  },120);
+});
+
+/* ── HISTORIA SNAPSHOTÓW — per-show (zastępuje dawny stały panel) ── */
+function buildHistTable(ev){
+  const parseSnapDate=s=>{const p=s.split('.');return new Date(+p[2],+p[1]-1,+p[0]);};
+  const list=(window._snaps?.[ev.id]||[])
+    .filter(s=>s.createdBy!=='seed'&&parseSnapDate(s.date).getDay()===2)
+    .sort((a,b)=>parseSnapDate(b.date)-parseSnapDate(a.date));
+  const rows=list.map((s,i,arr)=>{
+    const prevS=arr[i+1];
+    const w=prevS?(s.total||0)-(prevS.total||0):null;
+    const wCls=w==null?'':(w>0?'w-pos':(w<0?'w-neg':''));
+    const wTxt=w==null?'—':(w>0?'+'+w:w);
+    return `<tr>
+      <td style="color:var(--text2)">${fs(s.date)}</td>
+      <td style="font-weight:600">${s.total||0}</td>
+      <td class="${wCls}">${wTxt}</td>
+      <td>${s.tm||0}</td><td>${s.eb||0}</td><td style="color:var(--text3)">${s.other||''}</td>
+      <td style="color:var(--text3)">${s.comps||''}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="sec-card">
+    <div class="sec-head"><span class="sec-title">Historia snapshotów</span><span style="font-family:var(--mono);font-size:9px;color:var(--text3)">co wtorek</span></div>
+    <div class="sec-body" style="padding:8px 10px">
+      <div class="hist-scroll">
+        <table class="hist">
+          <thead><tr><th>Data</th><th>T</th><th>W</th><th>TM</th><th>eB</th><th>Inne</th><th>C</th></tr></thead>
+          <tbody>${rows||'<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:12px 0">Brak snapshotów</td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── NOTATKI BILETOWE — pole tekstowe, auto-zapis, wspólne dla wszystkich
+      użytkowników (pole ticketNotes w dokumencie ticketing_events) ── */
+function buildNotesCard(ev){
+  const draft=window._ticketNotesDraft[ev.id];
+  const existing=draft!==undefined?draft:(ev.ticketNotes||'');
+  return `<div class="sec-card">
+    <div class="sec-head">
+      <span class="sec-title">Notatki biletowe</span>
+      <span class="notes-status" id="notes-status-${ev.id}"></span>
+    </div>
+    <div class="sec-body" style="padding:10px 12px">
+      <textarea class="notes-ta" id="notes-ta-${ev.id}" placeholder="Miejsce na notatki dot. anomalii sprzedażowych, VIPów, liftów, zwrotów etc." oninput="onTicketNotesInput('${ev.id}')">${esc(existing)}</textarea>
+    </div>
+  </div>`;
+}
+
+function onTicketNotesInput(id){
+  const el=document.getElementById('notes-ta-'+id);
+  const statusEl=document.getElementById('notes-status-'+id);
+  if(!el)return;
+  window._ticketNotesDraft[id]=el.value;
+  if(statusEl)statusEl.textContent='zapisywanie…';
+  clearTimeout(_notesTimers[id]);
+  _notesTimers[id]=setTimeout(async()=>{
+    const ev=(window._events||[]).find(e=>e.id===id);
+    if(!ev)return;
+    const val=el.value;
+    const u={...ev,ticketNotes:val,updatedBy:curUser,updatedAt:Date.now()};
+    delete u.id;
+    try{
+      await window._setDoc(window._doc(window._db,'ticketing_events',id),u);
+      delete window._ticketNotesDraft[id];
+      if(statusEl){
+        const now=new Date();
+        const hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
+        statusEl.textContent=`zapisano ${hh}:${mm}`;
+      }
+    }catch(e){
+      if(statusEl)statusEl.textContent='błąd zapisu';
+    }
+  },800);
+}
+
+/* ── WYKRES SPRZEDAŻY — styl jak w module Marketing (SVG, Sprzedaż/Performance) ── */
+function buildChartShell(uid){
+  return `<div class="sec-card">
+    <div class="sec-head">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="sec-title">Sprzedaż biletów</span>
+        <div class="chart-view-toggle" id="cvt-${uid}">
+          <button type="button" class="cvt-btn active" data-view="sales" onclick="setChartView('${uid}','sales')">Sprzedaż</button>
+          <button type="button" class="cvt-btn" data-view="perf" onclick="setChartView('${uid}','perf')">Performance</button>
+        </div>
+      </div>
+    </div>
+    <div class="sec-body">
+      <div class="chart-wrap" id="chart-wrap-${uid}">
+        <svg id="chart-svg-${uid}" viewBox="0 0 600 220" width="600" height="220"></svg>
+      </div>
+    </div>
+  </div>`;
+}
+
+function setChartView(uid,view){
+  window._chartViewMode=window._chartViewMode||{};
+  window._chartViewMode[uid]=view;
+  const toggle=document.getElementById(`cvt-${uid}`);
+  if(toggle)toggle.querySelectorAll('.cvt-btn').forEach(btn=>btn.classList.toggle('active',btn.dataset.view===view));
+  renderTicketChartSvg(uid);
+}
+
+function renderTicketChartSvg(uid){
+  const b=window._ticketChartBundles&&window._ticketChartBundles[uid];
+  const svgEl=document.getElementById(`chart-svg-${uid}`);
+  if(!b||!svgEl)return;
+  const view=(window._chartViewMode&&window._chartViewMode[uid])||'sales';
+  const seriesMarkup=view==='perf'?b.perfMarkup:b.salesMarkup;
+  svgEl.setAttribute('viewBox',`0 0 ${b.W} ${b.H}`);
+  svgEl.setAttribute('width',b.W);
+  svgEl.setAttribute('height',b.H);
+  svgEl.innerHTML=`
+<defs><linearGradient id="gT-${uid}" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#555555" stop-opacity="0.18"/>
+  <stop offset="100%" stop-color="#555555" stop-opacity="0.01"/>
+</linearGradient></defs>
+${seriesMarkup}
+${b.xLabels}
+<line x1="${b.PL}" y1="${b.PT+b.chartH}" x2="${b.W-b.PR}" y2="${b.PT+b.chartH}" stroke="rgba(0,0,0,0.14)" stroke-width="1"/>
+<line x1="${b.PL}" y1="${b.PT}" x2="${b.PL}" y2="${b.PT+b.chartH}" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>
+<line x1="${b.W-b.PR}" y1="${b.PT}" x2="${b.W-b.PR}" y2="${b.PT+b.chartH}" stroke="rgba(0,0,0,0.08)" stroke-width="1"/>`;
+  svgEl.querySelectorAll('[data-tip]').forEach(r=>{
+    r.addEventListener('mouseenter',e=>showChartTip(e,r.dataset.tip));
+    r.addEventListener('mousemove',moveChartTip);
+    r.addEventListener('mouseleave',hideChartTip);
   });
 }
 
-/* ── HOVER SYNC ── */
-function bindHover(){
-  document.querySelectorAll('#tbLeft tr,#tbMid tr,#tbRight tr').forEach(row=>{
-    const id=row.getAttribute('data-id');
-    row.addEventListener('mouseenter',()=>document.querySelectorAll(`tr[data-id="${id}"]`).forEach(r=>r.classList.add('h')));
-    row.addEventListener('mouseleave',()=>document.querySelectorAll(`tr[data-id="${id}"]`).forEach(r=>r.classList.remove('h')));
+let _chartTipEl=null;
+function getChartTip(){
+  if(!_chartTipEl){
+    _chartTipEl=document.createElement('div');
+    _chartTipEl.id='chart-tooltip';
+    document.body.appendChild(_chartTipEl);
+  }
+  return _chartTipEl;
+}
+function showChartTip(e,text){
+  const t=getChartTip();
+  t.textContent=text;t.style.display='block';moveChartTip(e);
+}
+function moveChartTip(e){
+  const t=getChartTip();
+  let x=e.clientX+14,y=e.clientY-10;
+  if(x+270>window.innerWidth)x=e.clientX-274;
+  if(y+t.offsetHeight+8>window.innerHeight)y=e.clientY-t.offsetHeight-8;
+  t.style.left=x+'px';t.style.top=y+'px';
+}
+function hideChartTip(){if(_chartTipEl)_chartTipEl.style.display='none';}
+
+function renderTicketBarometer(uid,ev,filledTickets,salesStartIdx,salesEndIdx,weeks,showDate,today){
+  const el=document.getElementById(`sb-${uid}`);
+  if(!el)return;
+  const cap=ev.cap;
+  if(!cap||salesStartIdx>salesEndIdx){el.innerHTML='';return;}
+  const currentSold=filledTickets[salesEndIdx]||0;
+  const remaining=cap-currentSold;
+  const soldPct=Math.round(currentSold/cap*100);
+  if(remaining<=0){
+    el.innerHTML=`<div class="sales-barometer ok"><b>Wyprzedane</b> — ${currentSold}/${cap} (100%)</div>`;return;
+  }
+  if(showDate<today){
+    el.innerHTML=`<div class="sales-barometer neutral"><b>Koncert minął</b> — sprzedano ${currentSold}/${cap} (${soldPct}%)</div>`;return;
+  }
+  const weeksLeft=Math.max(1,weeks.length-1-salesEndIdx);
+  const weeksElapsed=Math.max(1,salesEndIdx-salesStartIdx);
+  const requiredPace=remaining/weeksLeft;
+  const overallPace=currentSold/weeksElapsed;
+  let status,label;
+  if(weeksElapsed<2){status='neutral';label='Za mało danych';}
+  else if(overallPace>=requiredPace){status='ok';label='Sprzedaż w normie';}
+  else if(overallPace>=requiredPace*0.6){status='warn';label='Sprzedaż nieco wolniejsza';}
+  else{status='bad';label='Sprzedaż wyraźnie za wolna';}
+  const info=`${currentSold}/${cap} (${soldPct}%) · do sold-outu potrzeba ${requiredPace.toFixed(0)}/tydz. (${weeksLeft} tydz.)`;
+  el.innerHTML=`<div class="sales-barometer ${status}"><b>${label}</b><div class="sb-sugg">${info}</div></div>`;
+}
+
+function drawTicketChart(uid,ev){
+  const parseSnapDate=s=>{const p=s.split('.');return new Date(+p[2],+p[1]-1,+p[0]);};
+  const realTue=(window._snaps?.[ev.id]||[])
+    .filter(s=>s.createdBy!=='seed'&&parseSnapDate(s.date).getDay()===2)
+    .sort((a,b)=>parseSnapDate(a.date)-parseSnapDate(b.date));
+
+  const today=new Date();today.setHours(0,0,0,0);
+  const showDate=new Date(ev.date);
+
+  const mondayOf=d=>{const r=new Date(d);const dy=r.getDay();r.setDate(r.getDate()-(dy===0?6:dy-1));r.setHours(0,0,0,0);return r;};
+  const earliest=realTue.length?parseSnapDate(realTue[0].date):(ev.onSale?new Date(ev.onSale):today);
+  const startWeek=mondayOf(earliest);
+  const endDate=new Date(showDate);
+
+  const weeks=[];const cur=new Date(startWeek);
+  while(cur<=endDate||weeks.length<2){weeks.push(new Date(cur));cur.setDate(cur.getDate()+7);if(weeks.length>60)break;}
+
+  const weekTotals=weeks.map(w=>{
+    const wE=new Date(w);wE.setDate(wE.getDate()+6);wE.setHours(23,59,59);
+    const match=realTue.find(s=>{const d=parseSnapDate(s.date);return d>=w&&d<=wE;});
+    return match?(match.total||0):null;
   });
+  let lastKnown=0;
+  const filledTickets=weekTotals.map(v=>{if(v!==null){lastKnown=v;return v;}return lastKnown;});
+
+  const wrapEl=document.getElementById(`chart-wrap-${uid}`);
+  const PL=42,PR=20,PB=22,PT=10;
+  const W=Math.max(300,wrapEl?wrapEl.clientWidth:600);
+  const H=Math.max(120,wrapEl?wrapEl.clientHeight:220);
+  const chartW=W-PL-PR;
+  const chartH=H-PT-PB;
+  const n=weeks.length;
+  const maxTickets=ev.cap||Math.max(...filledTickets,1);
+  const xPos=i=>PL+(n<=1?chartW/2:i*(chartW/(n-1)));
+  const pathLine=pts=>`M${pts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join('L')}`;
+  const yT=v=>PT+chartH-(v/maxTickets)*chartH;
+
+  let salesStartIdx=weekTotals.findIndex(v=>v!==null&&v>0);
+  if(salesStartIdx<0)salesStartIdx=0;
+  let salesEndIdx=-1;
+  for(let i=weekTotals.length-1;i>=0;i--){if(weekTotals[i]!==null){salesEndIdx=i;break;}}
+  if(salesEndIdx<0)salesEndIdx=0;
+
+  const tickPts=[];
+  if(salesStartIdx<=salesEndIdx){
+    for(let i=salesStartIdx;i<=salesEndIdx;i++){tickPts.push([xPos(i),yT(filledTickets[i])]);}
+  }
+  const tickArea=tickPts.length>1?`M${xPos(salesStartIdx).toFixed(1)},${PT+chartH} L${tickPts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join('L')} L${xPos(salesEndIdx).toFixed(1)},${PT+chartH}Z`:'';
+  const tickDots=tickPts.map(([x,y],idx)=>{
+    const i=salesStartIdx+idx;
+    const dt=weeks[i];
+    const tipAttr=`${fd(dt)}: ${filledTickets[i]} sprzedanych`.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="#111111" stroke="#ffffff" stroke-width="1" data-tip="${tipAttr}" style="cursor:default"/>`;
+  }).join('');
+
+  const gridLines=[0.25,0.5,0.75,1].map(p=>{
+    const y=(PT+chartH-(p*chartH)).toFixed(1);
+    const label=Math.round(maxTickets*p);
+    return`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="rgba(0,0,0,0.08)" stroke-width="1"/>
+<text x="${(PL-6)}" y="${(parseFloat(y)+3).toFixed(0)}" text-anchor="end" font-size="9" fill="var(--text2)" font-family="monospace">${label}</text>`;
+  }).join('');
+
+  const xLabels=weeks.map((w,i)=>{
+    const isLast=i===n-1;
+    const lbl=isLast?`${showDate.getDate().toString().padStart(2,'0')}.${(showDate.getMonth()+1).toString().padStart(2,'0')}`:`${w.getDate().toString().padStart(2,'0')}.${(w.getMonth()+1).toString().padStart(2,'0')}`;
+    const weight=isLast?'font-weight="700" fill="var(--text)"':'fill="var(--text2)"';
+    if(n>10&&i%Math.ceil(n/10)!==0&&!isLast)return'';
+    return`<text x="${xPos(i).toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9.5" ${weight} font-family="monospace">${lbl}</text>`;
+  }).join('');
+
+  const salesMarkup=`${tickPts.length?`<path d="${tickArea}" fill="url(#gT-${uid})" pointer-events="none"/>
+<path d="${pathLine(tickPts)}" fill="none" stroke="#111111" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`:''}
+${tickDots}${gridLines}`;
+
+  const weeklySold=weeks.map((w,i)=>i===0?filledTickets[0]:filledTickets[i]-filledTickets[i-1]);
+  const perfMax=Math.max(...weeklySold.slice(0,salesEndIdx+1),1);
+  const yP=v=>PT+chartH-(Math.min(v,perfMax)/perfMax)*chartH;
+  const perfPts=weeks.map((w,i)=>i<=salesEndIdx?[xPos(i),yP(Math.max(0,weeklySold[i]))]:null).filter(Boolean);
+  const perfLine=perfPts.length>1?`<path d="${pathLine(perfPts)}" fill="none" stroke="#111111" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`:'';
+  const perfDots=perfPts.map(([x,y],i)=>{
+    const v=Math.max(0,weeklySold[i]);
+    const wk=weeks[i];
+    const tipAttr=`Tydzień ${fs(wk)}: ${v} sprzedanych`.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+    return`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="#111111" stroke="#ffffff" stroke-width="1" data-tip="${tipAttr}" style="cursor:default"/>`;
+  }).join('');
+  const perfYLabels=[0.5,1].map(p=>{
+    const y=(PT+chartH-(p*chartH)).toFixed(1);
+    return`<text x="${(PL-6)}" y="${(parseFloat(y)+3).toFixed(0)}" text-anchor="end" font-size="9" fill="var(--text2)" font-family="monospace">${Math.round(perfMax*p)}</text>`;
+  }).join('');
+  const perfMarkup=`${perfLine}${perfDots}${perfYLabels}`;
+
+  window._ticketChartBundles=window._ticketChartBundles||{};
+  window._ticketChartBundles[uid]={W,H,PL,PR,PT,chartH,xLabels,salesMarkup,perfMarkup};
+  renderTicketChartSvg(uid);
+  renderTicketBarometer(uid,ev,filledTickets,salesStartIdx,salesEndIdx,weeks,showDate,today);
 }
 
 /* ── iEditSnap — 'Inne' in snapshot (Comps non-editable, comes from Listy Gości) ── */
@@ -1390,7 +1489,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAllPanels();});
 });
 
-Object.assign(window,{togglePanel,closePanel,closeAllPanels,sortBy,switchTab,confirmDelete,renderTable,saveEvent,openEdit,deleteCurrentEvent,iEdit,iEditSnap,doCountAll,doCountOne,notify,generateBackup});
+Object.assign(window,{togglePanel,closePanel,closeAllPanels,sortBy,switchTab,confirmDelete,renderTable,saveEvent,openEdit,deleteCurrentEvent,iEdit,iEditSnap,doCountAll,doCountOne,notify,generateBackup,toggleShowRow,onTicketNotesInput,setChartView});
 
 /* ── VIP FLOATING TOOLTIP ── */
 (function(){
