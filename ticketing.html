@@ -1188,6 +1188,43 @@ function renderTicketBarometer(uid,ev,filledTickets,salesStartIdx,salesEndIdx,we
   el.innerHTML=`<div class="sales-barometer ${status}"><b>${label}</b><div class="sb-sugg">${info}</div></div>`;
 }
 
+function seededRand(seed){
+  let h=0;
+  for(let i=0;i<seed.length;i++){h=(h<<5)-h+seed.charCodeAt(i);h|=0;}
+  h^=h<<13;h^=h>>>17;h^=h<<5;
+  return ((h>>>0)%10000)/10000;
+}
+
+function buildSalesPrediction(ev,realTue,weeks,filledTickets,salesEndIdx,showDate,today){
+  const n=weeks.length;
+  if(realTue.length<5)return null;
+  if(salesEndIdx>=n-1)return null;
+  if(showDate<today)return null;
+  const totals=realTue.map(s=>s.total||0);
+  const wraps=[];
+  for(let i=1;i<totals.length;i++)wraps.push(totals[i]-totals[i-1]);
+  const tailWraps=wraps.slice(3);
+  if(!tailWraps.length)return null;
+  const avgWrap=tailWraps.reduce((a,b)=>a+b,0)/tailWraps.length;
+  const cap=ev.cap||Infinity;
+  const points=[];
+  let val=filledTickets[salesEndIdx];
+  for(let i=salesEndIdx+1;i<n;i++){
+    let mult;
+    if(i===n-1)mult=1.6;
+    else if(i===n-2)mult=1.4;
+    else mult=1+((seededRand(ev.id+'-'+i)*0.1)-0.05);
+    const wrap=Math.max(0,avgWrap*mult);
+    val=val+wrap;
+    let soldOut=false;
+    if(val>=cap){val=cap;soldOut=true;}
+    points.push({idx:i,value:Math.round(val)});
+    if(soldOut)break;
+  }
+  if(!points.length)return null;
+  return{avgWrap,points,final:points[points.length-1].value};
+}
+
 function drawTicketChart(uid,ev){
   const parseSnapDate=s=>{const p=s.split('.');return new Date(+p[2],+p[1]-1,+p[0]);};
   const realTue=(window._snaps?.[ev.id]||[])
@@ -1213,6 +1250,14 @@ function drawTicketChart(uid,ev){
   let lastKnown=0;
   const filledTickets=weekTotals.map(v=>{if(v!==null){lastKnown=v;return v;}return lastKnown;});
 
+  let salesStartIdx=weekTotals.findIndex(v=>v!==null&&v>0);
+  if(salesStartIdx<0)salesStartIdx=0;
+  let salesEndIdx=-1;
+  for(let i=weekTotals.length-1;i>=0;i--){if(weekTotals[i]!==null){salesEndIdx=i;break;}}
+  if(salesEndIdx<0)salesEndIdx=0;
+
+  const prediction=buildSalesPrediction(ev,realTue,weeks,filledTickets,salesEndIdx,showDate,today);
+
   const wrapEl=document.getElementById(`chart-wrap-${uid}`);
   const PL=42,PR=20,PB=22,PT=10;
   const W=Math.max(300,wrapEl?wrapEl.clientWidth:600);
@@ -1220,16 +1265,11 @@ function drawTicketChart(uid,ev){
   const chartW=W-PL-PR;
   const chartH=H-PT-PB;
   const n=weeks.length;
-  const maxTickets=ev.cap||Math.max(...filledTickets,1);
+  const predValues=prediction?prediction.points.map(p=>p.value):[];
+  const maxTickets=ev.cap||Math.max(...filledTickets,...predValues,1);
   const xPos=i=>PL+(n<=1?chartW/2:i*(chartW/(n-1)));
   const pathLine=pts=>`M${pts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join('L')}`;
   const yT=v=>PT+chartH-(v/maxTickets)*chartH;
-
-  let salesStartIdx=weekTotals.findIndex(v=>v!==null&&v>0);
-  if(salesStartIdx<0)salesStartIdx=0;
-  let salesEndIdx=-1;
-  for(let i=weekTotals.length-1;i>=0;i--){if(weekTotals[i]!==null){salesEndIdx=i;break;}}
-  if(salesEndIdx<0)salesEndIdx=0;
 
   const tickPts=[];
   if(salesStartIdx<=salesEndIdx){
@@ -1242,6 +1282,22 @@ function drawTicketChart(uid,ev){
     const tipAttr=`${fd(dt)}: ${filledTickets[i]} sprzedanych`.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
     return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="#111111" stroke="#ffffff" stroke-width="1" data-tip="${tipAttr}" style="cursor:default"/>`;
   }).join('');
+
+  let predMarkup='';
+  if(prediction){
+    const predCoords=[[xPos(salesEndIdx),yT(filledTickets[salesEndIdx])],...prediction.points.map(p=>[xPos(p.idx),yT(p.value)])];
+    const lastCoord=predCoords[predCoords.length-1];
+    const labelX=Math.min(Math.max(lastCoord[0],PL+16),W-PR-16);
+    const nearTop=lastCoord[1]<PT+16;
+    const labelY=nearTop?lastCoord[1]+13:Math.max(PT+9,lastCoord[1]-8);
+    const predDots=prediction.points.map(p=>{
+      const tipAttr=`${fd(weeks[p.idx])} (predykcja): ${p.value}`.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+      return `<circle cx="${xPos(p.idx).toFixed(1)}" cy="${yT(p.value).toFixed(1)}" r="2.2" fill="#ffffff" stroke="#111111" stroke-opacity="0.55" stroke-width="1.3" data-tip="${tipAttr}" style="cursor:default"/>`;
+    }).join('');
+    predMarkup=`<path d="${pathLine(predCoords)}" fill="none" stroke="#111111" stroke-opacity="0.38" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>
+${predDots}
+<text x="${labelX.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text2)" font-family="monospace">${prediction.final}</text>`;
+  }
 
   const gridLines=[0.25,0.5,0.75,1].map(p=>{
     const y=(PT+chartH-(p*chartH)).toFixed(1);
@@ -1260,7 +1316,7 @@ function drawTicketChart(uid,ev){
 
   const salesMarkup=`${tickPts.length?`<path d="${tickArea}" fill="url(#gT-${uid})" pointer-events="none"/>
 <path d="${pathLine(tickPts)}" fill="none" stroke="#111111" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`:''}
-${tickDots}${gridLines}`;
+${tickDots}${predMarkup}${gridLines}`;
 
   const weeklySold=weeks.map((w,i)=>i===0?filledTickets[0]:filledTickets[i]-filledTickets[i-1]);
   const perfMax=Math.max(...weeklySold.slice(0,salesEndIdx+1),1);
@@ -1271,7 +1327,7 @@ ${tickDots}${gridLines}`;
     const v=Math.max(0,weeklySold[i]);
     const wk=weeks[i];
     const tipAttr=`Tydzień ${fs(wk)}: ${v} sprzedanych`.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
-    return`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="#111111" stroke="#ffffff" stroke-width="1" data-tip="${tipAttr}" style="cursor:default"/>`;
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="#111111" stroke="#ffffff" stroke-width="1" data-tip="${tipAttr}" style="cursor:default"/>`;
   }).join('');
   const perfYLabels=[0.5,1].map(p=>{
     const y=(PT+chartH-(p*chartH)).toFixed(1);
