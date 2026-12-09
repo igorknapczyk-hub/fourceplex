@@ -1491,115 +1491,76 @@ function generateBackup(){
 
   const evs=window._events||[];
   const allSnaps=window._snaps||{};
-  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-0);cutoff.setHours(0,0,0,0);
+  const cutoff=new Date();cutoff.setHours(0,0,0,0);
   const active=evs
     .filter(e=>new Date(e.date)>=cutoff)
     .sort((a,b)=>(a.date||'').localeCompare(b.date||''));
 
   const now=new Date();
   const pad=n=>String(n).padStart(2,'0');
-  const nowStr=`${pad(now.getDate())}.${pad(now.getMonth()+1)}.${now.getFullYear()}  ${pad(now.getHours())}:${pad(now.getMinutes())}`;
   const parseSD=s=>{const p=(s||'').split('.');return new Date(+p[2],+p[1]-1,+p[0]);};
 
-  const R=[];
-
-  // ── Nagłówek pliku ──
-  R.push([`Backup: ${nowStr}`]);
-  R.push([`Fource.Plex — Ticketing — Backup aktywnych eventów`]);
-  R.push([`Aktywnych eventów: ${active.length}`]);
-  R.push([]);
-
-  // ── Kolumny dla sekcji LIVE / Snapshot ──
-  const LIVE_HDR=['LIVE ●','TM','eB','Inne','Comps','Total','Wraps','% CAP'];
-  const SNAP_HDR=['SNAPSHOT','Data','TM','eB','Inne','Comps','Total','% CAP'];
-
-  active.forEach(ev=>{
-    const tot=(ev.tm||0)+(ev.eb||0)+(ev.other||0);
-    const gc=getGuestComps(ev.name,ev.date);
-    const sold=Math.max(0,tot-gc);
-    const pct=ev.cap?Math.round(sold/ev.cap*100):null;
-    const be=ev.breakEven||(ev.cap?Math.round(ev.cap*.5):0);
-    const beHit=be>0&&sold>=be;
-
-    // snapshoty — tylko prawdziwe, od najnowszego
+  // Tylko prawdziwe, WTORKOWE zliczenia — bez codziennego szumu.
+  const evData=active.map(ev=>{
     const snaps=(allSnaps[ev.id]||[])
-      .filter(s=>s.createdBy!=='seed')
-      .sort((a,b)=>parseSD(b.date)-parseSD(a.date));
+      .filter(s=>s.createdBy!=='seed'&&parseSD(s.date).getDay()===2)
+      .sort((a,b)=>parseSD(a.date)-parseSD(b.date));
+    const hasOther=snaps.some(s=>(s.other||0)>0);
+    const byDate={};
+    snaps.forEach((s,si)=>{
+      const prev=snaps[si-1];
+      const wDiff=prev!=null?((s.tm||0)+(s.eb||0)+(s.other||0))-((prev.tm||0)+(prev.eb||0)+(prev.other||0)):null;
+      byDate[s.date]={
+        tm:s.tm||0,eb:s.eb||0,other:s.other||0,
+        total:s.total||((s.tm||0)+(s.eb||0)+(s.other||0)),
+        wraps:wDiff,
+      };
+    });
+    return {ev,hasOther,byDate,dates:snaps.map(s=>s.date)};
+  }).filter(d=>d.dates.length);
 
-    // ── Wiersz koncertu ──
-    R.push([
-      `▶  ${ev.name}${ev.altName?`  /  ${ev.altName}`:''}`,
-      '',
-      fd(ev.date),
-      ev.venue||'—',
-      ev.price?`${ev.price} PLN`:'—',
-      ev.cap?`CAP: ${ev.cap.toLocaleString('pl-PL')}`:'',
-      ev.onSale?`On-Sale: ${fd(ev.onSale)}`:'',
-      be?`BE: ${be.toLocaleString('pl-PL')}${beHit?' ✓':''}`:'',
-    ]);
+  if(!evData.length){notify('Brak wtorkowych zliczeń do backupu','info');return;}
 
-    // ── Notatki / VIP / Dodał ──
-    if(ev.ticketNotes||ev.vip||ev.addedBy){
-      const noteCell=ev.ticketNotes?`Notatki: ${ev.ticketNotes}`:'';
-      const vipCell=ev.vip?`VIP: ${ev.vip}`:'';
-      const byCell=ev.addedBy?`Dodał: ${ev.addedBy}`:'';
-      R.push([noteCell,'','',vipCell,'',byCell]);
-    }
+  // Wspólna oś czasu — unia wszystkich wtorków, dla których którykolwiek event ma dane.
+  const allDates=[...new Set(evData.flatMap(d=>d.dates))].sort((a,b)=>parseSD(a)-parseSD(b));
 
-    // ── LIVE ──
-    R.push(LIVE_HDR);
-    R.push([
-      '',
-      ev.tm||0,
-      ev.eb||0,
-      ev.other||0,
-      gc||0,
-      sold,
-      ev.wraps||0,
-      pct!=null?`${pct}%`:'—',
-    ]);
+  const merges=[];
+  const rowName=[''],rowVenue=[''],rowDate=['Event date'],rowDays=['DAYS OUT'],rowOnsale=['Onsale date'],rowSpacer=[''],rowSub=['Provider'];
+  let col=1;
+  evData.forEach(d=>{
+    const ev=d.ev;
+    const span=d.hasOther?5:4;
+    const days=daysLeft(ev.date);
+    rowName.push(ev.name||'',...Array(span-1).fill(''));
+    rowVenue.push(ev.venue||'—',...Array(span-1).fill(''));
+    rowDate.push(fd(ev.date),...Array(span-1).fill(''));
+    rowDays.push(`${days}d`,...Array(span-1).fill(''));
+    rowOnsale.push(ev.onSale?fd(ev.onSale):'—',...Array(span-1).fill(''));
+    rowSpacer.push(...Array(span).fill(''));
+    rowSub.push('TM','eBilet',...(d.hasOther?['Inne']:[]),'Total','Wraps');
+    [0,1,2,3,4].forEach(r=>merges.push({s:{r,c:col},e:{r,c:col+span-1}}));
+    d._col=col;d._span=span;
+    col+=span;
+  });
 
-    // ── Snapshoty ──
-    if(snaps.length){
-      R.push([]);
-      R.push(SNAP_HDR);
-      snaps.forEach((s,si)=>{
-        // Wraps = diff vs poprzedni snapshot
-        const prev=snaps[si+1];
-        // W w CSV = zmiana samej sprzedaży (bez comps)
-        const wDiff=(prev!=null)?((s.tm||0)+(s.eb||0)+(s.other||0))-((prev.tm||0)+(prev.eb||0)+(prev.other||0)):null;
-        const wCell=wDiff!=null?(wDiff>0?`+${wDiff}`:String(wDiff)):'';
-        R.push([
-          '',
-          s.date||'',
-          s.tm||0,
-          s.eb||0,
-          s.other||0,
-          s.comps||0,
-          s.total||0,
-          s.pct!=null?`${s.pct}%`:'—',
-        ]);
-      });
-    }
+  const R=[rowName,rowVenue,rowDate,rowDays,rowOnsale,rowSpacer,rowSub];
 
-    R.push([]);  // separator
-    R.push([]);  // dodatkowy odstęp
+  allDates.forEach(date=>{
+    const row=[date];
+    evData.forEach(d=>{
+      const v=d.byDate[date];
+      if(!v){row.push(...Array(d._span).fill(''));return;}
+      row.push(v.tm,v.eb);
+      if(d.hasOther)row.push(v.other);
+      row.push(v.total,v.wraps!=null?(v.wraps>0?`+${v.wraps}`:String(v.wraps)):'');
+    });
+    R.push(row);
   });
 
   // ── Buduj arkusz ──
   const ws=XLSX.utils.aoa_to_sheet(R);
-
-  // Szerokości kolumn
-  ws['!cols']=[
-    {wch:42}, // A — nazwa / label
-    {wch:10}, // B — TM
-    {wch:14}, // C — eB / data
-    {wch:10}, // D — Inne / venue / TM
-    {wch:10}, // E — Comps
-    {wch:12}, // F — Total
-    {wch:10}, // G — Wraps
-    {wch:8},  // H — % CAP
-  ];
+  ws['!merges']=merges;
+  ws['!cols']=[{wch:12},...evData.flatMap(d=>Array(d._span).fill({wch:9}))];
 
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,'Ticketing Backup');
