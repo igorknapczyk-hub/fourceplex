@@ -133,6 +133,7 @@ table.evt col.c-name{width:11%}
 table.evt col.c-date{width:7%}
 table.evt col.c-live{width:4.5%}
 table.evt col.c-vip{width:5%}
+table.evt col.c-dni{width:4%}
 table.evt col.c-venue{width:8%}
 table.evt col.c-cena{width:5%}
 table.evt col.c-cap{width:3%}
@@ -433,7 +434,7 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
         <colgroup>
           <col class="c-chevcalc"><col class="c-name"><col class="c-date">
           <col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live"><col class="c-live">
-          <col class="c-vip"><col class="c-venue"><col class="c-cena"><col class="c-cap"><col class="c-onsale"><col class="c-be">
+          <col class="c-vip"><col class="c-dni"><col class="c-venue"><col class="c-cena"><col class="c-cap"><col class="c-onsale"><col class="c-be">
           <col class="c-act">
         </colgroup>
         <thead>
@@ -449,6 +450,7 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
             <th class="num">%</th>
             <th class="num live-end">C</th>
             <th></th>
+            <th class="ctr">Dni</th>
             <th>Venue</th>
             <th>Cena</th>
             <th class="num">CAP</th>
@@ -729,9 +731,9 @@ function renderTable(){
 
     let dbadge;
     if(days<0)dbadge=`<span class="db dp">${days}d</span>`;
-    else if(days<=7)dbadge=`<span class="db du">za ${days}d</span>`;
-    else if(days<=21)dbadge=`<span class="db ds">za ${days}d</span>`;
-    else dbadge=`<span class="db do">za ${days}d</span>`;
+    else if(days<=7)dbadge=`<span class="db du">${days}d</span>`;
+    else if(days<=21)dbadge=`<span class="db ds">${days}d</span>`;
+    else dbadge=`<span class="db do">${days}d</span>`;
 
     const pctCol=pctColor(pct2);
 
@@ -777,7 +779,7 @@ function renderTable(){
         </div>
       </td>
       <td class="name-c">${ev.name||''}${ev.ticketNotes?`<span class="info-btn vip-btn" onclick="toggleShowRow('${ev.id}')" data-tip="${esc(ev.ticketNotes).replace(/"/g,'&quot;')}" title="Notatka biletowa — kliknij, aby otworzyć" style="margin-left:6px">Notatka</span>`:''}</td>
-      <td class="date-c">${fd(ev.date)}${ev.eventTime?` <span style="color:var(--text3);font-family:var(--mono);font-size:10px">${ev.eventTime}</span>`:''} ${dbadge}</td>
+      <td class="date-c">${fd(ev.date)}${ev.eventTime?` <span style="color:var(--text3);font-family:var(--mono);font-size:10px">${ev.eventTime}</span>`:''}</td>
       <td class="num-b live-start" style="font-weight:700">${tot2}${trendArrow}</td>
       <td class="num">${liveWHtml}</td>
       <td class="num">${ev.tm||0}</td>
@@ -788,6 +790,7 @@ function renderTable(){
       <td style="text-align:center;padding:0 2px">
         ${ev.vip?`<span class="vip-btn" data-tip="${ev.vip.replace(/"/g,'&quot;')}">VIP</span>`:''}
       </td>
+      <td style="text-align:center">${dbadge}</td>
       <td><span class="vt" title="${ev.venue||''}">${ev.venue||'—'}</span></td>
       <td style="font-family:var(--mono);font-size:10px;color:var(--text3)">${ev.price||'—'}</td>
       <td class="num" style="color:var(--text3)">${ev.cap||'—'}</td>
