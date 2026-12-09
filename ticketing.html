@@ -993,17 +993,37 @@ function buildHistTable(ev){
 // Grupuje miasta bez rozróżniania wielkości liter/spacji na brzegach (WARSZAWA / Warszawa / warszawa -> jedno),
 // bez użycia AI — czysta normalizacja tekstu. Do wyświetlenia wybiera najczęściej występujący
 // oryginalny zapis w danej grupie (prosty "majority vote"), żeby nie zgadywać właściwej pisowni.
+// Usuwa polskie znaki diakrytyczne — same combining-mark NFD nie wystarczy dla ł/ż itp.
+function stripPL(s){
+  return s.replace(/ą/g,'a').replace(/ć/g,'c').replace(/ę/g,'e').replace(/ł/g,'l')
+          .replace(/ń/g,'n').replace(/ó/g,'o').replace(/ś/g,'s').replace(/ź/g,'z').replace(/ż/g,'z');
+}
+// Znane obcojęzyczne/historyczne nazwy polskich miast -> klucz kanoniczny (bez AI, stały słownik).
+const CITY_ALIASES={warsaw:'warszawa',cracow:'krakow',breslau:'wroclaw',danzig:'gdansk',posen:'poznan',stettin:'szczecin',thorn:'torun'};
+// Ładna polska pisownia do wyświetlenia dla miast z powyższej listy (niezależnie od tego,
+// który wariant zapisu akurat przeważał w danych) + Łódź (bardzo często wpisywana bez znaków jako "Lodz").
+const CITY_DISPLAY={warszawa:'Warszawa',krakow:'Kraków',wroclaw:'Wrocław',gdansk:'Gdańsk',poznan:'Poznań',szczecin:'Szczecin',torun:'Toruń',lodz:'Łódź'};
+
+function cityKey(raw){
+  const base=stripPL(raw.trim().toLocaleLowerCase('pl'));
+  return CITY_ALIASES[base]||base;
+}
+
+// Grupuje miasta bez rozróżniania wielkości liter/spacji/polskich znaków, a dodatkowo łączy
+// znane obcojęzyczne nazwy (Warsaw/Cracow/...) z polskimi odpowiednikami — bez użycia AI,
+// czysta normalizacja + stały słownik aliasów.
 function groupCities(buyers){
   const groups={};
   buyers.forEach(b=>{
     const raw=(b.city||'').trim();
     if(!raw)return;
-    const key=raw.toLocaleLowerCase('pl');
+    const key=cityKey(raw);
     if(!groups[key])groups[key]={count:0,labels:{}};
     groups[key].count++;
     groups[key].labels[raw]=(groups[key].labels[raw]||0)+1;
   });
-  return Object.values(groups).map(g=>{
+  return Object.entries(groups).map(([key,g])=>{
+    if(CITY_DISPLAY[key])return{city:CITY_DISPLAY[key],count:g.count};
     let label=null,best=-1;
     for(const l in g.labels){if(g.labels[l]>best){best=g.labels[l];label=l;}}
     return {city:label,count:g.count};
@@ -1042,7 +1062,7 @@ function buildBuyersCard(ev){
         <span class="sec-title">Miasta kupujących</span>
         <span style="font-family:var(--mono);font-size:9px;color:var(--text3);white-space:nowrap">Ticketmaster${emailCount?` · ${emailCount} maili`:''}</span>
       </div>
-      <button type="button" class="btn btn-sm" onclick="generateMailingList('${ev.id}')" style="background:rgba(96,165,250,.1);border-color:rgba(96,165,250,.3);color:var(--blue);flex-shrink:0" ${emailCount?'':'disabled'}>⬇ Generuj listę mailingową</button>
+      <button type="button" class="btn btn-sm" onclick="generateMailingList('${ev.id}')" style="background:rgba(96,165,250,.1);border-color:rgba(96,165,250,.3);color:var(--blue);flex-shrink:0" ${emailCount?'':'disabled'}>⬇ Generuj listę klientów</button>
     </div>
     <div class="sec-body" style="padding:10px 14px 12px">
       ${segments.length?bar:empty}
