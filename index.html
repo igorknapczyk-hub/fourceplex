@@ -48,22 +48,6 @@ body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14
 .topbar-stat{font-family:var(--mono);font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px}
 .topbar-stat strong{color:var(--accent)}
 /* ── TOPBAR NOTIFICATION PILLS ── */
-.topbar-notif{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:14px;border:1px solid var(--border);background:var(--bg3);transition:border-color .2s,background .2s;user-select:none;white-space:nowrap}
-.notif-count{font-size:13px;font-weight:500;line-height:1}
-.notif-lbl{font-size:10px;color:var(--text3)}
-.notif-sep{width:1px;height:14px;background:var(--border2);margin:0 2px}
-.notif-todo .notif-count{color:var(--accent)}
-.notif-todo.active{border-color:rgba(200,240,96,.3);background:rgba(200,240,96,.07)}
-.notif-todo.flash{animation:notifFlash 2.8s ease forwards}
-@keyframes notifFlash{0%{box-shadow:0 0 0 0 rgba(200,240,96,.55)}35%{box-shadow:0 0 0 7px rgba(200,240,96,.08)}100%{box-shadow:0 0 0 0 rgba(200,240,96,0)}}
-.notif-zlecone .notif-count{color:var(--purple)}
-.notif-zlecone.active{border-color:rgba(167,139,250,.28);background:rgba(167,139,250,.07)}
-.notif-wtoku .notif-count{color:var(--blue)}
-.notif-wtoku.active{border-color:rgba(96,165,250,.28);background:rgba(96,165,250,.07)}
-.notif-notes{border-color:rgba(251,191,36,.35)!important;background:rgba(251,191,36,.08)!important;cursor:pointer}
-.notif-notes:hover{background:rgba(251,191,36,.15)!important}
-.notif-notes .notif-count{color:var(--amber)}
-.notif-notes .notif-lbl{color:rgba(251,191,36,.55)}
 /* new note badge on todo-item rows */
 .note-new-dot{font-family:var(--mono);font-size:8px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);border:1px solid rgba(251,191,36,.45);border-radius:4px;padding:1px 5px;flex-shrink:0;cursor:pointer;white-space:nowrap;transition:background .15s}
 .note-new-dot:hover{background:rgba(251,191,36,.1)}
@@ -355,22 +339,6 @@ body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14
 <div class="layout">
 
 <div class="floating-controls">
-    <div class="topbar-notif notif-todo" id="notif-todo" title="Zadania Do zrobienia i Zablokowane">
-      <strong class="notif-count" id="notif-todo-count">0</strong>
-      <span class="notif-lbl">do zrobienia</span>
-    </div>
-    <div class="topbar-notif notif-notes" id="notif-notes" onclick="jumpToNewNotes()" title="Nowe notatki wykonania">
-      <strong class="notif-count" id="notif-notes-count">0</strong>
-      <span class="notif-lbl">nowe notatki</span>
-    </div>
-    <div class="topbar-notif notif-wtoku" id="notif-wtoku" title="Zadania W toku">
-      <strong class="notif-count" id="notif-wtoku-count">0</strong>
-      <span class="notif-lbl">w toku</span>
-    </div>
-    <div class="topbar-notif notif-zlecone" id="notif-zlecone" style="display:none">
-      <strong class="notif-count" id="notif-zlecone-count">0</strong>
-      <span class="notif-lbl">zlecone</span>
-    </div>
     <div class="user-badge" onclick="signOut()">
       <div class="user-dot" id="badge-dot"></div>
       <span id="badge-name">Wybierz użytkownika</span>
@@ -384,11 +352,7 @@ body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14
 </div>
   <div class="nav-item active">
     <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="14" height="14" rx="2"/><path d="M1 6h14M5 6v8"/></svg>
-    Terrarium
-  </div>
-  <div class="nav-item" onclick="location.href='ogloszenia.html'">
-    <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 4h10M3 8h8M3 12h6"/><rect x="1" y="1" width="14" height="14" rx="1.5"/></svg>
-    Ogłoszenia (BETA)
+    Index
   </div>
   <div class="nav-item" id="watchlist-nav" onclick="location.href='watchlist.html'" style="display:none">
     <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="5" r="2.5"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
@@ -544,7 +508,7 @@ document.getElementById('todo-input').addEventListener('keydown',e=>{if(e.key===
    W1 — JASZCZURZE SPRAWY
 ══════════════════════════════════════ */
 const ASSIGNEES={'Monika':'#a78bfa','Igor':'#34d399','Mariusz':'#fbbf24','Radek':'#60a5fa'};
-const PROMOTOR_USERS=['Radek','Igor'];
+const PROMOTOR_USERS=['Radek','Igor','Anthony'];
 let selectedAssignees=new Set();
 let isPilne=false;        // stan togglea w formularzu dodawania
 let promotorFilterAssignee=null;
@@ -848,47 +812,16 @@ function renderTodos(todos){
   const pilne=visible.filter(t=>isTodoPilne(t)&&getTodoStatus(t)!=='zrobione').length;
   if(badgePilne){badgePilne.style.display=pilne?'':'none';badgePilne.textContent=`${pilne} pilnych`;}
 
-  /* topbar notification pills */
-  const todoCount=received.filter(t=>['todo','zablokowane'].includes(getTodoStatus(t))).length;
-  const wtokuCount=received.filter(t=>getTodoStatus(t)==='wtoku').length;
-  const zleconeCount=outgoing.filter(t=>getTodoStatus(t)!=='zrobione').length;
-  const ntTodo=document.getElementById('notif-todo');
-  const ntTodoCount=document.getElementById('notif-todo-count');
-  const ntWtoku=document.getElementById('notif-wtoku');
-  const ntWtokuCount=document.getElementById('notif-wtoku-count');
-  const ntZlecone=document.getElementById('notif-zlecone');
-  const ntZleconeCount=document.getElementById('notif-zlecone-count');
-  if(ntTodoCount)ntTodoCount.textContent=todoCount;
-  if(ntTodo){
-    ntTodo.classList.toggle('active',todoCount>0);
-    if(_prevTodoCount!==null&&todoCount>_prevTodoCount){
-      ntTodo.classList.remove('flash');
-      void ntTodo.offsetWidth; /* reflow */
-      ntTodo.classList.add('flash');
-      setTimeout(()=>ntTodo.classList.remove('flash'),3000);
-    }
-  }
-  _prevTodoCount=todoCount;
-  if(ntWtokuCount)ntWtokuCount.textContent=wtokuCount;
-  if(ntWtoku)ntWtoku.classList.toggle('active',wtokuCount>0);
-  if(ntZleconeCount)ntZleconeCount.textContent=zleconeCount;
-  if(ntZlecone)ntZlecone.classList.toggle('active',zleconeCount>0);
-
-  /* new exec-notes detection — per-task tracking */
-  let newNotesCount=0;
+  /* new exec-notes detection — per-task tracking (feeds markTaskNotesSeen on task open) */
   const newNoteTaskIds=new Set();
   visible.forEach(t=>{
     const notes=Array.isArray(t.execNotes)?t.execNotes:[];
     if(!notes.length)return;
     const seenTs=getNotesSeenTsForTask(t.id);
     const hasNew=notes.some(n=>n.addedBy!==currentUser&&n.addedAt&&new Date(n.addedAt).getTime()>seenTs);
-    if(hasNew){newNotesCount++;newNoteTaskIds.add(t.id);}
+    if(hasNew)newNoteTaskIds.add(t.id);
   });
   _tasksWithNewNotes=newNoteTaskIds;
-  const ntNotes=document.getElementById('notif-notes');
-  const ntNotesCount=document.getElementById('notif-notes-count');
-  if(ntNotes)ntNotes.classList.toggle('active',newNotesCount>0);
-  if(ntNotesCount)ntNotesCount.textContent=newNotesCount;
 
   /* update tab counts */
   const cntO=document.getElementById('tab-cnt-otrzymane');
@@ -907,7 +840,6 @@ function renderTodos(todos){
 }
 
 /* ── TOPBAR NOTIF STATE ── */
-let _prevTodoCount=null;
 let _tasksWithNewNotes=new Set();
 const NOTES_SEEN_KEY=()=>`fp_notes_seen_map_${currentUser||'anon'}`;
 function getNotesSeenMap(){
@@ -936,13 +868,6 @@ function markTaskNotesSeen(taskId){
   map[taskId]=Date.now();
   saveNotesSeenMap(map);
 }
-function jumpToNewNotes(){
-  if(!_tasksWithNewNotes||!_tasksWithNewNotes.size)return;
-  const firstId=[..._tasksWithNewNotes][0];
-  /* Otwarcie zadania samo oznaczy notatki w tym zadaniu jako przeczytane (ZMIANA 4) */
-  openTaskDetail(firstId);
-}
-
 let _latestTodos=[];
 if(db){db.collection('todos').onSnapshot(snap=>{
   _latestTodos=snap.docs.map(d=>({id:d.id,...d.data()}));
@@ -1156,7 +1081,7 @@ renderAssigneeButtons();
 })();
 </script>
 <nav class="mobile-bottom-nav">
-  <a href="index.html" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="mbn-label">Terrarium</span></a>
+  <a href="index.html" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="mbn-label">Index</span></a>
   <a href="ticketing.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v4a2 2 0 0 0 0 4v2H3v-2a2 2 0 0 0 0-4z"/></svg><span class="mbn-label">Ticketing</span></a>
   <a href="watchlist.html" id="watchlist-nav-mobile" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="mbn-label">Watchlist</span></a>
   <a href="listy-gosci.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg><span class="mbn-label">Listy Gości</span></a>
