@@ -755,15 +755,9 @@ function renderTable(){
       const recentDelta=(evRealTue[0].total||0)-(evRealTue[1].total||0);
       const prevDelta=(evRealTue[2].total||0)-(evRealTue[3].total||0);
       const trend=recentDelta-prevDelta;
-      const sgn=d=>`${d>=0?'+':''}${d}`;
-      let tip;
-      if(trend>0)tip=`Tempo sprzedaży rośnie: ostatni tydzień ${sgn(recentDelta)} biletów vs. ${sgn(prevDelta)} tydzień wcześniej — przyspieszenie o ${Math.abs(trend)}/tydzień.`;
-      else if(trend<0)tip=`Tempo sprzedaży spada: ostatni tydzień ${sgn(recentDelta)} biletów vs. ${sgn(prevDelta)} tydzień wcześniej — spowolnienie o ${Math.abs(trend)}/tydzień.`;
-      else tip=`Tempo sprzedaży stabilne: ostatni tydzień ${sgn(recentDelta)} biletów, tak samo jak tydzień wcześniej.`;
-      const tipAttr=tip.replace(/"/g,'&quot;');
-      if(trend>0)return`<span class="info-btn" data-tip="${tipAttr}" style="color:var(--teal);font-size:10px;margin-left:3px;cursor:default">↑</span>`;
-      if(trend<0)return`<span class="info-btn" data-tip="${tipAttr}" style="color:var(--red);font-size:10px;margin-left:3px;cursor:default">↓</span>`;
-      return`<span class="info-btn" data-tip="${tipAttr}" style="color:var(--text2);font-size:10px;margin-left:3px;cursor:default">→</span>`;
+      if(trend>0)return`<span style="color:var(--teal);font-size:10px;margin-left:3px">↑</span>`;
+      if(trend<0)return`<span style="color:var(--red);font-size:10px;margin-left:3px">↓</span>`;
+      return`<span style="color:var(--text2);font-size:10px;margin-left:3px">→</span>`;
     })();
 
     let lastCtBlock='';
