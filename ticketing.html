@@ -187,8 +187,10 @@ table.evt>thead th.ctr{text-align:center}
 .ec:hover{border-bottom-color:var(--accent);color:var(--accent)!important}
 
 /* ── EXPAND PANEL — wykres sprzedaży + historia snapshotów + notatki ── */
-tr.detail-row>td{padding:0;border-bottom:1px solid var(--border2);background:var(--bg)}
-.detail-outer{background:var(--bg)}
+tr.detail-row>td{padding:0;border-bottom:0 solid var(--border2);background:var(--bg);transition:border-color .2s ease}
+tr.detail-row.open>td{border-bottom:1px solid var(--border2)}
+.detail-outer{background:var(--bg);max-height:0;overflow:hidden;opacity:0;transition:max-height .32s cubic-bezier(.4,0,.2,1),opacity .22s ease}
+.detail-outer.open{opacity:1}
 .detail-barometer{padding:14px 16px 0}
 .detail-wrap{display:flex;gap:14px;padding:14px 16px;align-items:stretch}
 .detail-chart{flex:1 1 auto;min-width:0;display:flex}
@@ -841,7 +843,7 @@ function renderTable(){
   document.getElementById('tbEvt').innerHTML=h;
 
   if(openRow&&rows.some(ev=>ev.id===openRow)){
-    expandShowRow(openRow);
+    expandShowRow(openRow,true);
   }else{
     openRow=null;
   }
@@ -857,18 +859,34 @@ function toggleShowRow(id){
 function collapseShowRow(id){
   const tr=document.getElementById('detail-'+id);
   const chev=document.getElementById('chev-'+id);
-  if(tr)tr.style.display='none';
+  const outer=document.getElementById('detail-outer-'+id);
   if(chev)chev.classList.remove('open');
   if(openRow===id)openRow=null;
+  if(tr)tr.classList.remove('open');
+  if(outer){
+    outer.style.maxHeight=outer.scrollHeight+'px';
+    requestAnimationFrame(()=>{
+      outer.classList.remove('open');
+      outer.style.maxHeight='0px';
+    });
+    const onEnd=(e)=>{
+      if(e.target!==outer||e.propertyName!=='max-height')return;
+      outer.removeEventListener('transitionend',onEnd);
+      if(tr)tr.style.display='none';
+    };
+    outer.addEventListener('transitionend',onEnd);
+  }else if(tr){
+    tr.style.display='none';
+  }
 }
 
-function expandShowRow(id){
+function expandShowRow(id,skipAnim){
   const ev=(window._events||[]).find(e=>e.id===id);
   const tr=document.getElementById('detail-'+id);
   const chev=document.getElementById('chev-'+id);
   if(!ev||!tr)return;
   const td=tr.querySelector('td');
-  td.innerHTML=`<div class="detail-outer">
+  td.innerHTML=`<div class="detail-outer" id="detail-outer-${id}">
     <div class="detail-barometer" id="sb-${id}"></div>
     <div class="detail-wrap">
       <div class="detail-chart">${buildChartShell(id)}</div>
@@ -877,9 +895,31 @@ function expandShowRow(id){
     </div>
   </div>`;
   tr.style.display='table-row';
+  tr.classList.add('open');
   if(chev)chev.classList.add('open');
   openRow=id;
   drawTicketChart(id,ev);
+  const outer=document.getElementById('detail-outer-'+id);
+  if(!outer)return;
+  if(skipAnim){
+    outer.style.transition='none';
+    outer.style.maxHeight=outer.scrollHeight+'px';
+    outer.classList.add('open');
+    requestAnimationFrame(()=>{outer.style.transition='';});
+    return;
+  }
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+      outer.style.maxHeight=outer.scrollHeight+'px';
+      outer.classList.add('open');
+      const onEnd=(e)=>{
+        if(e.target!==outer||e.propertyName!=='max-height')return;
+        outer.removeEventListener('transitionend',onEnd);
+        tr.scrollIntoView({behavior:'smooth',block:'nearest'});
+      };
+      outer.addEventListener('transitionend',onEnd);
+    });
+  });
 }
 
 let _ticketResizeT=null;
