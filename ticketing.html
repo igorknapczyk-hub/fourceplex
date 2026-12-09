@@ -198,11 +198,12 @@ tr.detail-row.open>td{border-bottom:1px solid var(--border2)}
 .detail-notes{flex:0 1 380px;min-width:260px;display:flex}
 .detail-wrap2{padding:0 16px 14px 16px}
 
-.city-row{display:flex;align-items:center;gap:10px;height:23px;font-size:11px}
-.city-name{flex:0 0 130px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.city-bar-track{flex:1;height:9px;background:var(--bg3);border-radius:5px;overflow:hidden}
-.city-bar-fill{height:100%;background:var(--accent);border-radius:5px}
-.city-count{flex:0 0 28px;text-align:right;font-weight:600;color:var(--text)}
+.city-bar100{display:flex;gap:2px;height:34px;border-radius:8px;overflow:hidden;background:var(--bg)}
+.city-seg{display:flex;align-items:center;justify-content:center;min-width:0}
+.city-seg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 7px;font-size:10.5px;font-weight:600;letter-spacing:.01em}
+.city-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:11px;color:var(--text2)}
+.city-legend-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.city-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 
 .sec-card{background:#fff;overflow:hidden;height:320px;display:flex;flex-direction:column;flex:1;min-width:0}
 .sec-head{height:40px;padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
@@ -989,19 +990,51 @@ function buildHistTable(ev){
 
 /* ── MIASTA KUPUJĄCYCH + LISTA MAILINGOWA — dane z Ticketmastera, zbierane
       przy zliczaniu (api/lib/counter.js), kolekcja ticketing_buyers ── */
+// Grupuje miasta bez rozróżniania wielkości liter/spacji na brzegach (WARSZAWA / Warszawa / warszawa -> jedno),
+// bez użycia AI — czysta normalizacja tekstu. Do wyświetlenia wybiera najczęściej występujący
+// oryginalny zapis w danej grupie (prosty "majority vote"), żeby nie zgadywać właściwej pisowni.
+function groupCities(buyers){
+  const groups={};
+  buyers.forEach(b=>{
+    const raw=(b.city||'').trim();
+    if(!raw)return;
+    const key=raw.toLocaleLowerCase('pl');
+    if(!groups[key])groups[key]={count:0,labels:{}};
+    groups[key].count++;
+    groups[key].labels[raw]=(groups[key].labels[raw]||0)+1;
+  });
+  return Object.values(groups).map(g=>{
+    let label=null,best=-1;
+    for(const l in g.labels){if(g.labels[l]>best){best=g.labels[l];label=l;}}
+    return {city:label,count:g.count};
+  }).sort((a,b)=>b.count-a.count);
+}
+
+const CITY_COLORS=['#171717','#1a4fa0','#0a7a4a','#5b3ea8','#92600a'];
+
 function buildBuyersCard(ev){
   const buyers=(window._buyers&&window._buyers[ev.id])||[];
-  const byCity={};
-  buyers.forEach(b=>{if(!b.city)return;byCity[b.city]=(byCity[b.city]||0)+1;});
-  const cities=Object.entries(byCity).sort((a,b)=>b[1]-a[1]).slice(0,12);
-  const max=cities.length?cities[0][1]:0;
+  const grouped=groupCities(buyers);
+  const TOP_N=5;
+  const top=grouped.slice(0,TOP_N);
+  const restCount=grouped.slice(TOP_N).reduce((s,c)=>s+c.count,0);
+  const segments=top.slice();
+  if(restCount>0)segments.push({city:'Inne',count:restCount,isOther:true});
+  const total=segments.reduce((s,c)=>s+c.count,0);
   const emailCount=new Set(buyers.filter(b=>b.email).map(b=>b.email.toLowerCase())).size;
-  const rows=cities.map(([city,n])=>`
-    <div class="city-row">
-      <span class="city-name" title="${esc(city)}">${esc(city)}</span>
-      <span class="city-bar-track"><span class="city-bar-fill" style="width:${max?Math.round(n/max*100):0}%"></span></span>
-      <span class="city-count">${n}</span>
-    </div>`).join('');
+  const segHtml=segments.map((s,i)=>{
+    const pct=total?Math.round(s.count/total*100):0;
+    const bg=s.isOther?'#d8d8d8':(CITY_COLORS[i]||'#8a8a8a');
+    const fg=s.isOther?'var(--text)':'#fff';
+    const showLabel=pct>=8;
+    return `<div class="city-seg" style="flex:${s.count} 0 0;background:${bg};color:${fg}" title="${esc(s.city)}: ${s.count} (${pct}%)">${showLabel?`<span>${esc(s.city)} ${pct}%</span>`:''}</div>`;
+  }).join('');
+  const legendHtml=segments.map((s,i)=>{
+    const pct=total?Math.round(s.count/total*100):0;
+    const dot=s.isOther?'#d8d8d8':(CITY_COLORS[i]||'#8a8a8a');
+    return `<span class="city-legend-item"><span class="city-dot" style="background:${dot}"></span>${esc(s.city)} — ${s.count} (${pct}%)</span>`;
+  }).join('');
+  const bar=`<div class="city-bar100">${segHtml}</div><div class="city-legend">${legendHtml}</div>`;
   const empty=`<div style="color:var(--text3);font-size:11px;padding:6px 0 2px">Brak danych o miastach — uruchom zliczenie (Ticketmaster) dla tego koncertu.</div>`;
   return `<div class="sec-card" style="height:auto;min-height:0">
     <div class="sec-head">
@@ -1012,7 +1045,7 @@ function buildBuyersCard(ev){
       <button type="button" class="btn btn-sm" onclick="generateMailingList('${ev.id}')" style="background:rgba(96,165,250,.1);border-color:rgba(96,165,250,.3);color:var(--blue);flex-shrink:0" ${emailCount?'':'disabled'}>⬇ Generuj listę mailingową</button>
     </div>
     <div class="sec-body" style="padding:10px 14px 12px">
-      ${cities.length?rows:empty}
+      ${segments.length?bar:empty}
     </div>
   </div>`;
 }
