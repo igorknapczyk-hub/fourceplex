@@ -14,7 +14,7 @@ export default async function handler(req, res) {
         fetchEbilet(ebToken, ev.name, ev.date, ev.altName || '', ev.eventTime || ''),
         tmSession ? fetchTm(tmSession, ev.name, ev.date, ev.onSale, ev.altName || '', ev.eventTime || '') : Promise.resolve({ tm: null }),
       ]);
-      await saveToFirebase(ev.id, ev, tmResult.tm, ebResult.eb, ebResult.remains, ebResult.cap);
+      await saveToFirebase(ev.id, ev, tmResult.tm, ebResult.eb, ebResult.remains, ebResult.cap, tmResult.buyers);
       results.push({ id: ev.id, tm: tmResult.tm, eb: ebResult.eb, tmFallback: !tmSession, ok: true });
     } catch (err) {
       console.error(`[count-background] Błąd dla ${ev.name || ev.id}:`, err.message, err.stack);
