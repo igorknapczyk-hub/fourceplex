@@ -33,7 +33,7 @@ export default async function handler(req, res) {
           fetchEbilet(ebToken, ev.name, ev.date, ev.altName || '', ev.eventTime || ''),
           tmSession ? fetchTm(tmSession, ev.name, ev.date, ev.onSale, ev.altName || '', ev.eventTime || '') : Promise.resolve({ tm: null }),
         ]);
-        await saveToFirebase(ev.id, ev, tmResult.tm, ebResult.eb, ebResult.remains, ebResult.cap);
+        await saveToFirebase(ev.id, ev, tmResult.tm, ebResult.eb, ebResult.remains, ebResult.cap, tmResult.buyers);
         console.log(`[count-retry] OK: ${ev.name} — TM:${tmResult.tm ?? 'fallback'} EB:${ebResult.eb}`);
         ok++;
       } catch (err) {
