@@ -167,8 +167,6 @@ input[type=checkbox]{width:14px;height:14px;cursor:pointer;accent-color:var(--ac
 .b-ai{background:rgba(167,139,250,.15);color:var(--purple)}
 
 /* PL SHOW */
-.pl-no{font-family:var(--mono);font-size:10px;color:var(--text3);background:rgba(92,91,110,.2);border:1px solid var(--border);padding:2px 7px;border-radius:4px;white-space:nowrap}
-.pl-yes{font-family:var(--mono);font-size:10px;color:var(--text);background:var(--bg2);border:1px solid var(--border2);padding:2px 7px;border-radius:4px;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;display:inline-block}
 .pl-loading{font-family:var(--mono);font-size:10px;color:var(--text3);display:inline-flex;align-items:center;gap:4px}
 .sp-xs{width:10px;height:10px;border:1.5px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
 
@@ -357,9 +355,6 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
         <option value="sent">Napisano do agenta</option>
         <option value="reminder">Reminder</option>
       </select>
-      <select class="filter" id="filterAddedBy" onchange="renderTable()">
-        <option value="">Wszyscy użytkownicy</option>
-      </select>
 
 
       <button class="btn btn-teal" id="cmpBtn" disabled onclick="togglePanel('comparePanel')">Porównaj (0/4)</button>
@@ -501,8 +496,7 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
           <col style="width:170px">
           <col style="width:108px">
           <col style="width:150px">
-          <col style="width:135px">
-          <col style="width:80px">
+          <col style="width:215px">
           <col style="width:100px">
           <col style="width:44px">
           <col style="width:44px">
@@ -517,7 +511,6 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
           <th id="th-genre" onclick="sortBy('genre')">Gatunek</th>
           <th id="th-similar">Podobne</th>
           <th id="th-plShow" onclick="sortBy('plShow')">PL Show</th>
-          <th id="th-addedBy" onclick="sortBy('addedBy')">Dodał</th>
           <th id="th-dateAdded" onclick="sortBy('dateAdded')">Data dodania</th>
           <th></th>
           <th></th>
@@ -834,30 +827,20 @@ function renderStats(){
 }
 
 function updateSortHeaders(){
-  ['name','predict','genre','listeners','plShow','addedBy','dateAdded'].forEach(col=>{
+  ['name','predict','genre','listeners','plShow','dateAdded'].forEach(col=>{
     const th=document.getElementById('th-'+col);if(!th)return;
     th.classList.remove('sort-asc','sort-desc');
     if(sortCol===col)th.classList.add(sortDir===1?'sort-asc':'sort-desc');
   });
 }
 
-function populateByFilter(){
-  const sel=document.getElementById('filterAddedBy');
-  if(!sel)return;
-  const current=sel.value;
-  const names=[...new Set(artists.map(a=>a.addedBy||'').filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-  sel.innerHTML='<option value="">Wszyscy użytkownicy</option>'+names.map(n=>`<option value="${n}"${n===current?' selected':''}>${n}</option>`).join('');
-}
 
 function getFiltered(){
   const q=document.getElementById('searchInput').value.toLowerCase();
   const fs=document.getElementById('filterStatus').value;
-  const fb=document.getElementById('filterAddedBy').value;
-
   return artists.filter(a=>{
     if(q&&![a.name,a.genre,a.notes,a.addedBy,a.plShow].some(v=>(v||'').toLowerCase().includes(q)))return false;
     if(fs&&a.status!==fs)return false;
-    if(fb&&(a.addedBy||'')!==fb)return false;
     return true;
   }).sort((a,b)=>{
     if(sortCol==='predict')return sortDir*((b.predMax||0)-(a.predMax||0));
@@ -931,13 +914,8 @@ function spotifyCell(a){
   return`<span class="no-spotify" title="Brak linku Spotify">${svg}</span>`;
 }
 function plShowCell(a){
-  if(!a.plShow||a.plShow==='NIE')return`<span class="pl-no">NIE</span>`;
-  return`<span class="pl-yes" title="${a.plShow}">${a.plShow}</span>`;
-}
-function addedByCell(a){
-  if(!a.addedBy||a.addedBy==='AI')return`<span class="badge b-ai">AI</span>`;
-  const c=userColor(a.addedBy);
-  return`<span style="font-family:var(--mono);font-size:10px;display:inline-flex;align-items:center;gap:4px"><span style="width:7px;height:7px;border-radius:50%;background:${c};flex-shrink:0;display:inline-block"></span><span style="color:${c}">${a.addedBy}</span></span>`;
+  if(!a.plShow||a.plShow==='NIE')return'NIE';
+  return a.plShow;
 }
 function formatDate(iso){if(!iso)return'—';const d=new Date(iso);return d.toLocaleDateString('pl',{day:'2-digit',month:'2-digit',year:'numeric'});}
 
@@ -974,7 +952,6 @@ function addArtistMobile(){
 }
 
 function renderTable(){
-  populateByFilter();
   updateSortHeaders();
   const rows=getFiltered(),tbody=document.getElementById('tbody');
   if(!rows.length){tbody.innerHTML=`<tr><td colspan="12"><div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px 20px;color:var(--text3)"><div style="font-size:32px;opacity:.12;margin-bottom:10px">◎</div><div>Brak artystów</div></div></td></tr>`;return;}
@@ -992,8 +969,7 @@ function renderTable(){
       <td>${predictCell(a)}</td>
       <td data-notes="${a.genre||''}" onmouseenter="showTip(event,this)" onmousemove="moveTip(event)" onmouseleave="hideTip()" style="cursor:default">${a.genre||'—'}</td>
       <td data-notes="${a.similar||''}" onmouseenter="showTip(event,this)" onmousemove="moveTip(event)" onmouseleave="hideTip()" style="font-size:11px;color:var(--text2);cursor:default">${(a.similar||'')}</td>
-      <td>${plShowCell(a)}</td>
-      <td>${addedByCell(a)}</td>
+      <td data-notes="${a.plShow&&a.plShow!=='NIE'?a.plShow:''}" onmouseenter="showTip(event,this)" onmousemove="moveTip(event)" onmouseleave="hideTip()" style="font-size:11px;color:var(--text2);cursor:default">${plShowCell(a)}</td>
       <td style="font-family:var(--mono);font-size:11px;color:var(--text3)">${formatDate(a.dateAdded)}</td>
       <td style="text-align:center"><button class="btn-fire${inPromoter?' active':''}" onclick="togglePromoter(${a.id})" title="HOT!">🔥</button></td>
       <td style="text-align:center">${PROMOTOR_USERS.includes(currentUser)?`<button class="btn-target${promotorOfficeIds.has(a.id)?' active':''}" onclick="togglePromotorOffice(${a.id})" title="Dodaj do Promotor Office"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/><circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg></button>`:''}</td>
