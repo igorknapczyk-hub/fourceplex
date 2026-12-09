@@ -196,6 +196,13 @@ tr.detail-row.open>td{border-bottom:1px solid var(--border2)}
 .detail-chart{flex:1 1 auto;min-width:0;display:flex}
 .detail-hist{flex:0 1 380px;min-width:260px;display:flex}
 .detail-notes{flex:0 1 380px;min-width:260px;display:flex}
+.detail-wrap2{padding:0 16px 14px 16px}
+
+.city-row{display:flex;align-items:center;gap:10px;height:23px;font-size:11px}
+.city-name{flex:0 0 130px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.city-bar-track{flex:1;height:9px;background:var(--bg3);border-radius:5px;overflow:hidden}
+.city-bar-fill{height:100%;background:var(--accent);border-radius:5px}
+.city-count{flex:0 0 28px;text-align:right;font-weight:600;color:var(--text)}
 
 .sec-card{background:#fff;overflow:hidden;height:320px;display:flex;flex-direction:column;flex:1;min-width:0}
 .sec-head{height:40px;padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
@@ -533,6 +540,7 @@ import{getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc,getDocs}from'http
 const cfg={apiKey:"AIzaSyCUsvjkzYG3AVROysZh9BtN2_vagSSyMww",authDomain:"fourceplex-market.firebaseapp.com",projectId:"fourceplex-market",storageBucket:"fourceplex-market.firebasestorage.app",messagingSenderId:"300062366060",appId:"1:300062366060:web:0cf7bd4128bea35cc63b49"};
 const app=initializeApp(cfg),db=getFirestore(app);
 const evCol=collection(db,'ticketing_events'),snapCol=collection(db,'ticketing_snapshots');
+const buyerCol=collection(db,'ticketing_buyers');
 const guestShowsCol=collection(db,'guest_shows');
 window._db=db;window._evCol=evCol;window._snapCol=snapCol;
 window._setDoc=setDoc;window._deleteDoc=deleteDoc;window._doc=doc;window._getDocs=getDocs;
@@ -549,6 +557,16 @@ async function loadSnaps(){
 }
 window.reloadSnaps=loadSnaps;
 
+// ticketing_buyers — jednorazowy odczyt; dane kupujących (miasto/email z Ticketmastera),
+// zbierane przy zliczaniu, jeden dokument na event — nadpisywany przy każdym zliczeniu
+async function loadBuyers(){
+  const s=await getDocs(buyerCol);
+  window._buyers={};
+  s.forEach(d=>{const x=d.data();window._buyers[x.eventId]=x.buyers||[];});
+  if(typeof openRow!=='undefined'&&openRow)expandShowRow(openRow,true);
+}
+window.reloadBuyers=loadBuyers;
+
 // guest_shows — jednorazowy odczyt; potrzebne tylko do liczenia comps
 async function loadGuestShows(){
   const s=await getDocs(guestShowsCol);
@@ -559,6 +577,7 @@ async function loadGuestShows(){
 window.reloadGuestShows=loadGuestShows;
 
 loadSnaps();
+loadBuyers();
 loadGuestShows();
 window.dispatchEvent(new Event('fb-ready'));
 
@@ -579,6 +598,7 @@ window.dispatchEvent(new Event('fb-ready'));
 let curUser='',editId=null,_sCol='date',_sDir=1;
 window._events=window._events||[];
 window._snaps=window._snaps||{};
+window._buyers=window._buyers||{};
 
 /* ── USERS — auth handled by fourceplex-auth.js ── */
 
@@ -893,6 +913,7 @@ function expandShowRow(id,skipAnim){
       <div class="detail-hist">${buildHistTable(ev)}</div>
       <div class="detail-notes">${buildNotesCard(ev)}</div>
     </div>
+    <div class="detail-wrap2">${buildBuyersCard(ev)}</div>
   </div>`;
   tr.style.display='table-row';
   tr.classList.add('open');
@@ -964,6 +985,60 @@ function buildHistTable(ev){
       </div>
     </div>
   </div>`;
+}
+
+/* ── MIASTA KUPUJĄCYCH + LISTA MAILINGOWA — dane z Ticketmastera, zbierane
+      przy zliczaniu (api/lib/counter.js), kolekcja ticketing_buyers ── */
+function buildBuyersCard(ev){
+  const buyers=(window._buyers&&window._buyers[ev.id])||[];
+  const byCity={};
+  buyers.forEach(b=>{if(!b.city)return;byCity[b.city]=(byCity[b.city]||0)+1;});
+  const cities=Object.entries(byCity).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const max=cities.length?cities[0][1]:0;
+  const emailCount=new Set(buyers.filter(b=>b.email).map(b=>b.email.toLowerCase())).size;
+  const rows=cities.map(([city,n])=>`
+    <div class="city-row">
+      <span class="city-name" title="${esc(city)}">${esc(city)}</span>
+      <span class="city-bar-track"><span class="city-bar-fill" style="width:${max?Math.round(n/max*100):0}%"></span></span>
+      <span class="city-count">${n}</span>
+    </div>`).join('');
+  const empty=`<div style="color:var(--text3);font-size:11px;padding:6px 0 2px">Brak danych o miastach — uruchom zliczenie (Ticketmaster) dla tego koncertu.</div>`;
+  return `<div class="sec-card" style="height:auto;min-height:0">
+    <div class="sec-head">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0">
+        <span class="sec-title">Miasta kupujących</span>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--text3);white-space:nowrap">Ticketmaster${emailCount?` · ${emailCount} maili`:''}</span>
+      </div>
+      <button type="button" class="btn btn-sm" onclick="generateMailingList('${ev.id}')" style="background:rgba(96,165,250,.1);border-color:rgba(96,165,250,.3);color:var(--blue);flex-shrink:0" ${emailCount?'':'disabled'}>⬇ Generuj listę mailingową</button>
+    </div>
+    <div class="sec-body" style="padding:10px 14px 12px">
+      ${cities.length?rows:empty}
+    </div>
+  </div>`;
+}
+
+function generateMailingList(evId){
+  const ev=(window._events||[]).find(e=>e.id===evId);
+  if(!ev)return;
+  const buyers=(window._buyers&&window._buyers[evId])||[];
+  const seen=new Set();
+  const rows=[['Email','Imię','Nazwisko','Miasto']];
+  buyers.forEach(b=>{
+    if(!b.email)return;
+    const key=b.email.toLowerCase();
+    if(seen.has(key))return;
+    seen.add(key);
+    rows.push([b.email,b.firstName||'',b.lastName||'',b.city||'']);
+  });
+  if(rows.length<=1){notify('Brak maili do wyeksportowania dla tego koncertu','err');return;}
+  if(typeof XLSX==='undefined'){notify('SheetJS nie załadowany','err');return;}
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:30},{wch:16},{wch:16},{wch:18}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Lista mailingowa');
+  const slug=(ev.name||'event').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  XLSX.writeFile(wb,`lista-mailingowa-${slug}.xlsx`);
+  notify(`✓ Lista mailingowa pobrana (${rows.length-1} maili)`);
 }
 
 /* ── NOTATKI BILETOWE — pole tekstowe, auto-zapis, wspólne dla wszystkich
