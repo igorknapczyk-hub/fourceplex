@@ -186,15 +186,30 @@ export async function fetchTm(sessionId, eventName, eventDate, onSaleDate, altNa
     return true;
   });
   let sold = 0;
+  const buyers = [];
   filtered.forEach(t => {
     const s = (t.status||'').toLowerCase();
-    if (s === 'sold' || s === 'sold reserved') sold++;
+    if (s === 'sold' || s === 'sold reserved') {
+      sold++;
+      if (!(t.gdprFlags && t.gdprFlags.length)) {
+        const city  = (t.city   || '').trim();
+        const email = (t.email1 || t.email2 || '').trim();
+        if (city || email) {
+          buyers.push({
+            city:      city || null,
+            email:     email || null,
+            firstName: (t.firstName || '').trim() || null,
+            lastName:  (t.lastName  || '').trim() || null,
+          });
+        }
+      }
+    }
     if (s === 'cancelled sale') sold--;
   });
-  return { tm: Math.max(0, sold) };
+  return { tm: Math.max(0, sold), buyers };
 }
 
-export async function saveToFirebase(evId, ev, tm, eb, remains, ebCap) {
+export async function saveToFirebase(evId, ev, tm, eb, remains, ebCap, buyers) {
   const db = getDb();
   const evRef = db.collection('ticketing_events').doc(evId);
 
@@ -223,5 +238,11 @@ export async function saveToFirebase(evId, ev, tm, eb, remains, ebCap) {
     remains, wraps: ev.wraps||0, pct,
     createdBy: 'auto', createdAt: now,
   });
+
+  if (buyers && buyers.length) {
+    await db.collection('ticketing_buyers').doc(evId).set({
+      eventId: evId, eventName: ev.name, buyers, updatedAt: now,
+    });
+  }
 }
 
