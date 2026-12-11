@@ -93,8 +93,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .pending-label{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;user-select:none}
 .pending-cb.on + .pending-label{color:var(--accent)}
 .cp-bar{height:100%;background:var(--teal);border-radius:4px;transition:width .3s}
-.cp-bar-label{position:absolute;left:7px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:9.5px;font-weight:600;color:var(--text);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;pointer-events:none;letter-spacing:.02em}
-.cp-text{font-family:var(--mono);font-size:9px;color:var(--text3);flex-shrink:0}
+.cp-bar-label{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-family:var(--mono);font-size:9.5px;font-weight:600;color:#ffffff;white-space:nowrap;pointer-events:none;letter-spacing:.02em}
 .weekend-badge{font-family:var(--mono);font-size:8px;padding:1px 4px;border-radius:3px;background:rgba(251,191,36,.15);color:var(--amber);border:1px solid rgba(251,191,36,.25);flex-shrink:0}
 .detail-header{padding:13px 18px 11px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg2);position:sticky;top:0;z-index:10}
 .detail-title{font-size:16px;font-weight:500;color:var(--text);margin-bottom:2px}
@@ -439,12 +438,12 @@ function renderList(){
         '<span class="show-date" style="color:'+dclr+'">'+
           (we?'<span class="weekend-badge">'+dayName(show.date).slice(0,3).toUpperCase()+'</span>':'')+
           fmtDate(show.date)+
+          '<span style="color:'+dclr+'">'+dStr+'</span>'+
         '</span>'+
       '</div>'+
       '<div class="show-venue">'+esc(show.venue||'–')+'</div>'+
       '<div class="show-progress-row">'+
         '<div class="cp-bar-wrap"><div class="cp-bar" style="width:'+pct+'%"></div><span class="cp-bar-label">Checkpointy '+done+'/'+total+'</span></div>'+
-        '<span class="cp-text" style="color:'+dclr+'">'+dStr+'</span>'+
         '<div class="show-item-actions">'+
           '<button class="trash-btn edit-btn" title="Edytuj"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M11 2l3 3-9 9H2v-3L11 2z"/></svg></button>'+
           '<button class="trash-btn delete-btn" title="Usuń" data-id="'+show.id+'"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 4h10M6 4V2h4v2M5 4l1 9h4l1-9"/></svg></button>'+

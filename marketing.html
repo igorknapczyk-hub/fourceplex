@@ -118,10 +118,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .show-progress-stack{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
 .prog-bar-wrap{position:relative;height:16px;background:var(--bg4);border-radius:4px;overflow:hidden;display:flex;align-items:center}
 .prog-bar-fill{height:100%;border-radius:4px;transition:width .3s}
-.prog-bar-label{position:absolute;left:7px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:9px;font-weight:600;color:var(--text);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;pointer-events:none;letter-spacing:.02em}
-.budget-ok{color:var(--teal)}
-.budget-warn{color:var(--amber)}
-.budget-over{color:var(--red)}
+.prog-bar-label{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-family:var(--mono);font-size:9px;font-weight:600;color:#ffffff;white-space:nowrap;pointer-events:none;letter-spacing:.02em}
 .ai-btn{width:18px;height:18px;display:flex;align-items:center;justify-content:center;border-radius:4px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.25);color:var(--purple);cursor:pointer;transition:all .15s;flex-shrink:0}
 .ai-btn:hover{background:rgba(167,139,250,.22);border-color:rgba(167,139,250,.5)}
 .ai-btn svg{width:10px;height:10px}
@@ -616,7 +613,6 @@ function renderList(){
     const costs=sumCosts(s.id);
     const budget=s.budget||0;
     const bpct=budget>0?Math.round(costs/budget*100):0;
-    const bcls=bpct<80?'budget-ok':bpct<=100?'budget-warn':'budget-over';
     const isSelected=window._selectedShowId===s.id;
     const row=document.createElement('div');
     row.className='show-item'+(isSelected?' selected':'');
@@ -628,7 +624,7 @@ function renderList(){
       <div class="show-venue">${s.isTour?`Trasa · ${(s.tourDates||[]).length} dat`:esc(s.venue||'–')}</div>
       <div class="show-progress-row">
         <div class="show-progress-stack">
-          <div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:${Math.min(bpct,100)}%;background:${bpct<80?'var(--teal)':bpct<=100?'var(--amber)':'var(--red)'}"></div><span class="prog-bar-label ${bcls}">Budżet ${fmtPLN(costs)} / ${fmtPLN(budget)}</span></div>
+          <div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:${Math.min(bpct,100)}%;background:${bpct<80?'var(--teal)':bpct<=100?'var(--amber)':'var(--red)'}"></div><span class="prog-bar-label">Budżet ${fmtPLN(costs)} / ${fmtPLN(budget)}</span></div>
           <div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:${Math.min(pct,100)}%;background:var(--teal)"></div><span class="prog-bar-label">Checkpointy ${done}/${total}</span></div>
         </div>
         <div class="show-item-actions">
