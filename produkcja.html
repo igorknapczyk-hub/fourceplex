@@ -62,7 +62,7 @@ body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14
 .btn-purple:hover{background:rgba(167,139,250,.2)}
 button:disabled{opacity:.35;cursor:not-allowed}
 .content-area{flex:1;display:flex;overflow:hidden;min-height:0}
-.list-panel{width:40%;flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.list-panel{width:25%;flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
 .detail-panel{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-width:0}
 .detail-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);font-family:var(--mono);font-size:11px;letter-spacing:.08em;gap:10px}
 .detail-empty svg{width:32px;height:32px;opacity:.25}
@@ -85,14 +85,15 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .trash-btn:hover{color:var(--red);background:rgba(248,113,113,.12)}
 .trash-btn svg{width:11px;height:11px}
 .empty-list{padding:24px;text-align:center;color:var(--text3);font-family:var(--mono);font-size:11px}
-.cp-bar-wrap{flex:1;height:3px;background:var(--bg4);border-radius:2px}
+.cp-bar-wrap{position:relative;flex:1;height:18px;background:var(--bg4);border-radius:4px;overflow:hidden;display:flex;align-items:center}
 .pending-cb-wrap{display:flex;align-items:center;gap:5px;margin-bottom:4px}
 .pending-cb{width:13px;height:13px;border:1.5px solid var(--text3);border-radius:3px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;background:none}
 .pending-cb.on{border-color:var(--accent);background:rgba(200,240,96,.15)}
 .pending-cb.on::after{content:'✓';font-size:8px;color:var(--accent);font-weight:700;line-height:1}
 .pending-label{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;user-select:none}
 .pending-cb.on + .pending-label{color:var(--accent)}
-.cp-bar{height:3px;background:var(--teal);border-radius:2px;transition:width .3s}
+.cp-bar{height:100%;background:var(--teal);border-radius:4px;transition:width .3s}
+.cp-bar-label{position:absolute;left:7px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:9.5px;font-weight:600;color:var(--text);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;pointer-events:none;letter-spacing:.02em}
 .cp-text{font-family:var(--mono);font-size:9px;color:var(--text3);flex-shrink:0}
 .weekend-badge{font-family:var(--mono);font-size:8px;padding:1px 4px;border-radius:3px;background:rgba(251,191,36,.15);color:var(--amber);border:1px solid rgba(251,191,36,.25);flex-shrink:0}
 .detail-header{padding:13px 18px 11px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg2);position:sticky;top:0;z-index:10}
@@ -442,8 +443,7 @@ function renderList(){
       '</div>'+
       '<div class="show-venue">'+esc(show.venue||'–')+'</div>'+
       '<div class="show-progress-row">'+
-        '<div class="cp-bar-wrap"><div class="cp-bar" style="width:'+pct+'%"></div></div>'+
-        '<span class="cp-text">'+done+'/'+total+'</span>'+
+        '<div class="cp-bar-wrap"><div class="cp-bar" style="width:'+pct+'%"></div><span class="cp-bar-label">Checkpointy '+done+'/'+total+'</span></div>'+
         '<span class="cp-text" style="color:'+dclr+'">'+dStr+'</span>'+
         '<div class="show-item-actions">'+
           '<button class="trash-btn edit-btn" title="Edytuj"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M11 2l3 3-9 9H2v-3L11 2z"/></svg></button>'+

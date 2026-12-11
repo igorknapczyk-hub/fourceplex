@@ -87,7 +87,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 
 /* ── 2-PANEL LAYOUT ── */
 .content-area{flex:1;display:flex;overflow:hidden;min-height:0}
-.list-panel{width:40%;flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.list-panel{width:25%;flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
 .detail-panel{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-width:0}
 .detail-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);font-family:var(--mono);font-size:11px;letter-spacing:.08em;gap:10px}
 .detail-empty svg{width:32px;height:32px;opacity:.25}
@@ -115,10 +115,10 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .show-date{font-family:var(--mono);font-size:10px;color:var(--text3)}
 .show-venue{font-size:11px;color:var(--text2);margin-bottom:5px}
 .show-progress-row{display:flex;align-items:center;gap:7px}
-.cp-bar-wrap{flex:1;height:3px;background:var(--bg4);border-radius:2px}
-.cp-bar{height:3px;background:var(--teal);border-radius:2px;transition:width .3s}
-.cp-text{font-family:var(--mono);font-size:9px;color:var(--text3);flex-shrink:0}
-.budget-text{font-family:var(--mono);font-size:9px;flex-shrink:0}
+.show-progress-stack{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.prog-bar-wrap{position:relative;height:16px;background:var(--bg4);border-radius:4px;overflow:hidden;display:flex;align-items:center}
+.prog-bar-fill{height:100%;border-radius:4px;transition:width .3s}
+.prog-bar-label{position:absolute;left:7px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:9px;font-weight:600;color:var(--text);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;pointer-events:none;letter-spacing:.02em}
 .budget-ok{color:var(--teal)}
 .budget-warn{color:var(--amber)}
 .budget-over{color:var(--red)}
@@ -627,9 +627,10 @@ function renderList(){
       </div>
       <div class="show-venue">${s.isTour?`Trasa · ${(s.tourDates||[]).length} dat`:esc(s.venue||'–')}</div>
       <div class="show-progress-row">
-        <div class="cp-bar-wrap"><div style="height:3px;border-radius:2px;transition:width .3s;width:${Math.min(bpct,100)}%;background:${bpct<80?'var(--teal)':bpct<=100?'var(--amber)':'var(--red)'}"></div></div>
-        <span class="cp-text">${done}/${total}</span>
-        <span class="budget-text ${bcls}">${fmtPLN(costs)} / ${fmtPLN(budget)}</span>
+        <div class="show-progress-stack">
+          <div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:${Math.min(bpct,100)}%;background:${bpct<80?'var(--teal)':bpct<=100?'var(--amber)':'var(--red)'}"></div><span class="prog-bar-label ${bcls}">Budżet ${fmtPLN(costs)} / ${fmtPLN(budget)}</span></div>
+          <div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:${Math.min(pct,100)}%;background:var(--teal)"></div><span class="prog-bar-label">Checkpointy ${done}/${total}</span></div>
+        </div>
         <div class="show-item-actions">
           <div class="trash-btn" title="Edytuj kampanię" onclick="event.stopPropagation();openEditPanel('${s.id}')">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M11 2l3 3-9 9H2v-3L11 2z"/></svg>
