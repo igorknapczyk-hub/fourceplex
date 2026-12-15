@@ -1153,30 +1153,32 @@ function moveChartTip(e){
 }
 function hideChartTip(){if(_chartTipEl)_chartTipEl.style.display='none';}
 
-function renderTicketBarometer(uid,ev,filledTickets,salesStartIdx,salesEndIdx,weeks,showDate,today){
+function renderTicketBarometer(uid,ev,filledTickets,salesStartIdx,salesEndIdx,weeks,showDate,today,prediction){
   const el=document.getElementById(`sb-${uid}`);
   if(!el)return;
   const cap=ev.cap;
   if(!cap||salesStartIdx>salesEndIdx){el.innerHTML='';return;}
   const currentSold=filledTickets[salesEndIdx]||0;
-  const remaining=cap-currentSold;
   const soldPct=Math.round(currentSold/cap*100);
-  if(remaining<=0){
+  if(cap-currentSold<=0){
     el.innerHTML=`<div class="sales-barometer ok"><b>Wyprzedane</b> — ${currentSold}/${cap} (100%)</div>`;return;
   }
   if(showDate<today){
     el.innerHTML=`<div class="sales-barometer neutral"><b>Koncert minął</b> — sprzedano ${currentSold}/${cap} (${soldPct}%)</div>`;return;
   }
-  const weeksLeft=Math.max(1,weeks.length-1-salesEndIdx);
-  const weeksElapsed=Math.max(1,salesEndIdx-salesStartIdx);
-  const requiredPace=remaining/weeksLeft;
-  const overallPace=currentSold/weeksElapsed;
+  if(!prediction){
+    el.innerHTML=`<div class="sales-barometer neutral"><b>Za mało danych do prognozy</b><div class="sb-sugg">${currentSold}/${cap} (${soldPct}%) · prognoza pojawi się po 4 wtorkowych countach od startu sprzedaży</div></div>`;return;
+  }
+  const be=ev.breakEven||Math.round(cap*.5);
+  const fPct=Math.round(prediction.final/cap*100);
   let status,label;
-  if(weeksElapsed<2){status='neutral';label='Za mało danych';}
-  else if(overallPace>=requiredPace){status='ok';label='Sprzedaż w normie';}
-  else if(overallPace>=requiredPace*0.6){status='warn';label='Sprzedaż nieco wolniejsza';}
-  else{status='bad';label='Sprzedaż wyraźnie za wolna';}
-  const info=`${currentSold}/${cap} (${soldPct}%) · do sold-outu potrzeba ${requiredPace.toFixed(0)}/tydz. (${weeksLeft} tydz.)`;
+  if(prediction.final>=cap){status='ok';label='Prognoza: sold out';}
+  else if(prediction.hi<be){status='bad';label='Prognoza poniżej break-even';}
+  else if(prediction.final<be){status='warn';label='Break-even zagrożony';}
+  else if(fPct>=85){status='ok';label='Prognoza: blisko sold outu';}
+  else{status='ok';label='Prognoza powyżej break-even';}
+  const range=prediction.final>=cap?'':` (prawdop. ${prediction.lo}–${prediction.hi})`;
+  const info=`Teraz ${currentSold}/${cap} (${soldPct}%) · prognoza na koncert ~${prediction.final}${range} = ${fPct}% CAP · break-even ${be} · ${prediction.weeksLeft} tydz. do koncertu`;
   el.innerHTML=`<div class="sales-barometer ${status}"><b>${label}</b><div class="sb-sugg">${info}</div></div>`;
 }
 
@@ -1187,35 +1189,73 @@ function seededRand(seed){
   return ((h>>>0)%10000)/10000;
 }
 
-function buildSalesPrediction(ev,realTue,weeks,filledTickets,salesEndIdx,showDate,today){
+/* ── PROGNOZA SPRZEDAŻY v2 — model z raportu „Tendencje sprzedaży koncertów Fource 2017–2026”.
+   Uczony na 254 koncertach 2017–2026. Mediana błędu wyniku końcowego ~13% (tydzień przed koncertem ~5%, 2–3 tyg. ~7%).
+   Wstęga = 50% przedział (połowa koncertów historycznie kończyła się w jej środku). ── */
+const FC_PARAMS={"segments":[{"maxLeft":2,"b0":0.56014,"w":[0.03707,0.09213,-0.06018,-0.08147,0.37115,0.2457,0.32528,-0.01239,-0.03421,0.0418,0.07419,-0.09024],"corr":0.0032,"q25":-0.0482,"q75":0.0896,"err":7},{"maxLeft":4,"b0":0.88431,"w":[0.02655,0.0903,0.04572,-0.11433,0.30451,0.1384,0.21668,-0.0301,-0.0359,-0.08296,0.09463,-0.13377],"corr":0.0403,"q25":-0.0846,"q75":0.1231,"err":10},{"maxLeft":8,"b0":1.07852,"w":[0.02155,0.09069,0.04237,-0.14553,0.19637,0.11994,0.18931,0.01948,0.00072,-0.08612,0.18407,-0.24828],"corr":0.0601,"q25":-0.1059,"q75":0.1629,"err":13},{"maxLeft":14,"b0":1.34553,"w":[0.01941,0.06669,-0.22515,-0.1422,0.14322,-0.05783,0.11951,-0.04228,-0.11108,0.13739,0.26435,-0.42617],"corr":0.0925,"q25":-0.1212,"q75":0.2178,"err":16},{"maxLeft":999,"b0":2.01199,"w":[-0.33824,0.13782,-0.18183,-0.1627,0.30217,-0.06237,0.11679,0.21627,-0.2091,0.08418,0.35528,-0.7199],"corr":0.0934,"q25":-0.1501,"q75":0.192,"err":17}],"profile":[0.0963,0.0767,0.0583,0.0458,0.0394,0.034,0.0304,0.0297,0.0303,0.0242,0.0219,0.0212,0.0219],"profileTail":0.017};
+function fcSegment(weeksLeft){return FC_PARAMS.segments.find(s=>weeksLeft<=s.maxLeft);}
+function fcProfile(j){return j<FC_PARAMS.profile.length?FC_PARAMS.profile[j]:FC_PARAMS.profileTail;}
+// s = tygodniowe totale od pierwszego countu do ostatniego (tydzień bez countu = wartość z poprzedniego tygodnia)
+// weeksLeft = ile tygodni (wtorkowych countów) zostało do tygodnia koncertu włącznie, >=1
+function forecastFinal(s,weeksLeft,cap){
+  const k=s.length;
+  if(k<4||weeksLeft<1)return null;
+  const ck=Math.max(s[k-1],1);
+  if(s[k-1]<=0)return null;
+  const R=weeksLeft, L=(k-1)+weeksLeft, lr=Math.log(R+1);
+  const v1=(s[k-1]-(k>=2?s[k-2]:0))/ck;
+  const v3=(s[k-1]-(k>=4?s[k-4]:0))/ck/Math.min(k,3);
+  const early=s[0]/ck;
+  const x=[lr,lr*lr,Math.log(k),Math.log(ck),v1,v3,v3*lr,early,early*lr,Math.log(L+1),cap?Math.log(cap/ck):0,cap?1:0];
+  const seg=fcSegment(Math.max(1,weeksLeft-1));  // segmenty liczone od 2. tygodnia przed koncertem
+  let y=seg.b0; for(let i=0;i<x.length;i++)y+=seg.w[i]*x[i];
+  if(k>=5){
+    // składnik „średnie tempo × finał” (dotychczasowa metoda Plex), uśredniony z modelem
+    const wr=[];for(let i=1;i<k;i++)wr.push(s[i]-s[i-1]);
+    const tail=wr.slice(3);
+    const a=Math.max(0,tail.reduce((p,c)=>p+c,0)/tail.length);
+    let v=s[k-1];
+    for(let j=weeksLeft-1;j>=0;j--)v+=a*(j===0?2.8:j===1?2.2:j===2?1.6:1);
+    y=0.5*y+0.5*Math.log(Math.max(v,ck)/ck)+seg.corr;
+  }
+  const lim=v=>cap?Math.min(v,cap):v;
+  const raw={mid:ck*Math.exp(y),lo:Math.max(ck,ck*Math.exp(y+seg.q25)),hi:ck*Math.exp(y+seg.q75)};
+  const err=k<5?19:weeksLeft===1?5:seg.err;  // typowy błąd (mediana) na tym etapie, %
+  return{
+    mid:Math.round(lim(raw.mid)),lo:Math.round(lim(raw.lo)),hi:Math.round(lim(raw.hi)),
+    raw,err,current:s[k-1],weeksLeft
+  };
+}
+// ścieżka od obecnego countu do `target` w kształcie typowej krzywej (finał rośnie w ostatnich tygodniach);
+// przy pojemności ścieżka zatrzymuje się na cap (sold out może wypaść przed koncertem)
+function forecastPath(current,target,weeksLeft,cap){
+  const w=[];for(let j=weeksLeft-1;j>=0;j--)w.push(fcProfile(j));
+  const sum=w.reduce((a,b)=>a+b,0);
+  let v=current;const out=[];
+  w.forEach(x=>{v+=(target-current)*x/sum;out.push(Math.round(cap?Math.min(v,cap):v));});
+  return out; // out[i] = przewidywany total po i+1 tygodniach od teraz
+}
+
+function buildSalesPrediction(ev,realTue,weeks,filledTickets,salesStartIdx,salesEndIdx,showDate,today){
   const n=weeks.length;
-  if(realTue.length<5)return null;
+  if(realTue.length<4)return null;
   if(salesEndIdx>=n-1)return null;
   if(showDate<today)return null;
-  const totals=realTue.map(s=>s.total||0);
-  const wraps=[];
-  for(let i=1;i<totals.length;i++)wraps.push(totals[i]-totals[i-1]);
-  const tailWraps=wraps.slice(3);
-  if(!tailWraps.length)return null;
-  const avgWrap=tailWraps.reduce((a,b)=>a+b,0)/tailWraps.length;
-  const cap=ev.cap||Infinity;
-  const points=[];
-  let val=filledTickets[salesEndIdx];
-  for(let i=salesEndIdx+1;i<n;i++){
-    let mult;
-    if(i===n-1)mult=2.8;
-    else if(i===n-2)mult=2.2;
-    else if(i===n-3)mult=1.6;
-    else mult=1+((seededRand(ev.id+'-'+i)*0.2)-0.1);
-    const wrap=Math.max(0,avgWrap*mult);
-    val=val+wrap;
-    let soldOut=false;
-    if(val>=cap){val=cap;soldOut=true;}
-    points.push({idx:i,value:Math.round(val)});
-    if(soldOut)break;
+  // model uczony na kampaniach liczonych od początku sprzedaży — jeśli pierwszy count jest >3 tyg. po on-sale, nie zgadujemy
+  if(ev.onSale){
+    const p=realTue[0].date.split('.');const first=new Date(+p[2],+p[1]-1,+p[0]);
+    if((first-new Date(ev.onSale))/86400000>21)return null;
   }
-  if(!points.length)return null;
-  return{avgWrap,points,final:points[points.length-1].value};
+  const cap=ev.cap||0;
+  const s=filledTickets.slice(salesStartIdx,salesEndIdx+1);
+  const weeksLeft=n-1-salesEndIdx;
+  const f=forecastFinal(s,weeksLeft,cap);
+  if(!f)return null;
+  const cur=filledTickets[salesEndIdx];
+  const mk=t=>forecastPath(cur,t,weeksLeft,cap).map((v,j)=>({idx:salesEndIdx+1+j,value:v}));
+  const points=mk(f.raw.mid),loPts=mk(f.raw.lo),hiPts=mk(f.raw.hi);
+  const soIdx=cap?points.findIndex(p=>p.value>=cap):-1;
+  return{final:f.mid,lo:f.lo,hi:f.hi,err:f.err,weeksLeft,points,loPts,hiPts,soldOutIdx:soIdx>=0?points[soIdx].idx:null};
 }
 
 function drawTicketChart(uid,ev){
@@ -1249,7 +1289,7 @@ function drawTicketChart(uid,ev){
   for(let i=weekTotals.length-1;i>=0;i--){if(weekTotals[i]!==null){salesEndIdx=i;break;}}
   if(salesEndIdx<0)salesEndIdx=0;
 
-  const prediction=buildSalesPrediction(ev,realTue,weeks,filledTickets,salesEndIdx,showDate,today);
+  const prediction=buildSalesPrediction(ev,realTue,weeks,filledTickets,salesStartIdx,salesEndIdx,showDate,today);
 
   const wrapEl=document.getElementById(`chart-wrap-${uid}`);
   const PL=42,PR=20,PB=22,PT=10;
@@ -1258,7 +1298,7 @@ function drawTicketChart(uid,ev){
   const chartW=W-PL-PR;
   const chartH=H-PT-PB;
   const n=weeks.length;
-  const predValues=prediction?prediction.points.map(p=>p.value):[];
+  const predValues=prediction?prediction.hiPts.map(p=>p.value):[];
   const maxTickets=ev.cap||Math.max(...filledTickets,...predValues,1);
   const xPos=i=>PL+(n<=1?chartW/2:i*(chartW/(n-1)));
   const pathLine=pts=>`M${pts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join('L')}`;
@@ -1278,16 +1318,32 @@ function drawTicketChart(uid,ev){
 
   let predMarkup='';
   if(prediction){
-    const predCoords=[[xPos(salesEndIdx),yT(filledTickets[salesEndIdx])],...prediction.points.map(p=>[xPos(p.idx),yT(p.value)])];
-    const lastCoord=predCoords[predCoords.length-1];
-    const labelX=Math.min(Math.max(lastCoord[0],PL+16),W-PR-16);
-    const nearTop=lastCoord[1]<PT+16;
-    const labelY=nearTop?lastCoord[1]+13:Math.max(PT+9,lastCoord[1]-8);
-    const predPathD=pathLine(predCoords);
-    const predTip=`Linia predykcji AI dostępna dla koncertów z co najmniej 5 tygodniami w sprzedaży. Linia wytyczona na podstawie historycznych sprzedaży Plex i uśrednionych wahań okresowych. TO TYLKO PREDYKCJA!`.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
-    predMarkup=`<path d="${predPathD}" fill="none" stroke="rgba(0,0,0,0.01)" stroke-width="14" data-tip="${predTip}" style="cursor:help" pointer-events="stroke"/>
-<path d="${predPathD}" fill="none" stroke="#111111" stroke-opacity="0.38" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>
-<text x="${labelX.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--text2)" font-family="monospace">${prediction.final}</text>`;
+    const p0=[xPos(salesEndIdx),yT(filledTickets[salesEndIdx])];
+    const toXY=pts=>[p0,...pts.map(p=>[xPos(p.idx),yT(p.value)])];
+    const midC=toXY(prediction.points),hiC=toXY(prediction.hiPts),loC=toXY(prediction.loPts);
+    const xy=([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`;
+    const bandD=`M${hiC.map(xy).join('L')}L${loC.slice().reverse().map(xy).join('L')}Z`;
+    const last=midC[midC.length-1];
+    const isSO=ev.cap&&prediction.final>=ev.cap;
+    const soLbl=isSO&&prediction.soldOutIdx!=null&&prediction.soldOutIdx<n-1?` ok. ${fs(weeks[prediction.soldOutIdx])}`:'';
+    const mainLbl=isSO?`SOLD OUT${soLbl}`:`~${prediction.final}`;
+    const rangeLbl=isSO?'':`${prediction.lo}–${prediction.hi}`;
+    const anchor=last[0]>W-PR-60?'end':'middle';
+    const labelX=anchor==='end'?W-PR-2:Math.max(last[0],PL+30);
+    const nearTop=last[1]<PT+30;
+    const labelY=nearTop?last[1]+14:last[1]-18;
+    const pctTxt=ev.cap?` (${Math.round(prediction.final/ev.cap*100)}% CAP)`:'';
+    const predTip=(`Prognoza na dzień koncertu: ~${prediction.final}${pctTxt}\n`+
+      (isSO?`Model przewiduje wyprzedanie${soLbl?' ('+soLbl.trim()+')':''}.\n`:`Prawdopodobny zakres: ${prediction.lo}–${prediction.hi} — w takim przedziale kończyła połowa podobnych kampanii Fource 2017–2026.\n`)+
+      `Typowy błąd na tym etapie: ±${prediction.err}%.\n`+
+      `Model z raportu „Tendencje sprzedaży koncertów Fource 2017–2026”: dotychczasowe county, tempo ostatnich tygodni, czas do koncertu i pojemność. Linia ma typowy kształt kampanii (przyspieszenie w ostatnich 3–5 tygodniach).`)
+      .replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+    predMarkup=`<path d="${bandD}" fill="#111111" fill-opacity="0.07" stroke="none" pointer-events="none"/>
+<path d="${pathLine(midC)}" fill="none" stroke="#111111" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>
+<path d="${bandD}" fill="rgba(0,0,0,0.001)" stroke="none" data-tip="${predTip}" style="cursor:help"/>
+<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="#ffffff" stroke="#111111" stroke-width="1.5" pointer-events="none"/>
+<text x="${labelX.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="${anchor}" font-size="10.5" font-weight="700" fill="var(--text)" font-family="monospace" pointer-events="none">${mainLbl}</text>
+${rangeLbl?`<text x="${labelX.toFixed(1)}" y="${(labelY+11).toFixed(1)}" text-anchor="${anchor}" font-size="9" fill="var(--text2)" font-family="monospace" pointer-events="none">${rangeLbl}</text>`:''}`;
   }
 
   const gridLines=[0.25,0.5,0.75,1].map(p=>{
@@ -1309,9 +1365,7 @@ function drawTicketChart(uid,ev){
   let beMarkup='';
   if(be>0&&be<=maxTickets){
     const beY=yT(be);
-    const beTip=`Próg rentowności (BE): ${be}`.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
-    beMarkup=`<line x1="${PL}" y1="${beY.toFixed(1)}" x2="${W-PR}" y2="${beY.toFixed(1)}" stroke="var(--teal)" stroke-width="7" stroke-opacity="0.01" data-tip="${beTip}" style="cursor:help"/>
-<line x1="${PL}" y1="${beY.toFixed(1)}" x2="${W-PR}" y2="${beY.toFixed(1)}" stroke="var(--teal)" stroke-width="1.2" stroke-opacity="0.75" pointer-events="none"/>
+    beMarkup=`<line x1="${PL}" y1="${beY.toFixed(1)}" x2="${W-PR}" y2="${beY.toFixed(1)}" stroke="var(--teal)" stroke-width="1.2" stroke-opacity="0.75" pointer-events="none"/>
 <text x="${(PL+4).toFixed(1)}" y="${(beY-4).toFixed(1)}" text-anchor="start" font-size="9.5" font-weight="700" fill="var(--teal)" font-family="monospace" pointer-events="none">$</text>`;
   }
 
@@ -1320,7 +1374,8 @@ function drawTicketChart(uid,ev){
 ${tickDots}${predMarkup}${gridLines}${beMarkup}`;
 
   const weeklySold=weeks.map((w,i)=>i===0?filledTickets[0]:filledTickets[i]-filledTickets[i-1]);
-  const perfMax=Math.max(...weeklySold.slice(0,salesEndIdx+1),1);
+  const predWeekly=prediction?prediction.points.map((p,j)=>({idx:p.idx,v:p.value-(j?prediction.points[j-1].value:filledTickets[salesEndIdx])})):[];
+  const perfMax=Math.max(...weeklySold.slice(0,salesEndIdx+1),...predWeekly.map(p=>p.v),1);
   const yP=v=>PT+chartH-(Math.min(v,perfMax)/perfMax)*chartH;
   const perfPts=weeks.map((w,i)=>i<=salesEndIdx?[xPos(i),yP(Math.max(0,weeklySold[i]))]:null).filter(Boolean);
   const perfLine=perfPts.length>1?`<path d="${pathLine(perfPts)}" fill="none" stroke="#111111" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`:'';
@@ -1334,12 +1389,20 @@ ${tickDots}${predMarkup}${gridLines}${beMarkup}`;
     const y=(PT+chartH-(p*chartH)).toFixed(1);
     return`<text x="${(PL-6)}" y="${(parseFloat(y)+3).toFixed(0)}" text-anchor="end" font-size="9" fill="var(--text2)" font-family="monospace">${Math.round(perfMax*p)}</text>`;
   }).join('');
-  const perfMarkup=`${perfLine}${perfDots}${perfYLabels}`;
+  let perfPred='';
+  if(predWeekly.length&&perfPts.length){
+    const lp=perfPts[perfPts.length-1];
+    const pp=[lp,...predWeekly.map(p=>[xPos(p.idx),yP(Math.max(0,p.v))])];
+    const tip=`Przewidywana sprzedaż tygodniowa do koncertu (typowa krzywa: przyspieszenie w ostatnich tygodniach)`.replace(/"/g,'&quot;');
+    perfPred=`<path d="${pathLine(pp)}" fill="none" stroke="#111111" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>
+<path d="${pathLine(pp)}" fill="none" stroke="rgba(0,0,0,0.01)" stroke-width="12" data-tip="${tip}" style="cursor:help" pointer-events="stroke"/>`;
+  }
+  const perfMarkup=`${perfLine}${perfDots}${perfPred}${perfYLabels}`;
 
   window._ticketChartBundles=window._ticketChartBundles||{};
   window._ticketChartBundles[uid]={W,H,PL,PR,PT,chartH,xLabels,salesMarkup,perfMarkup};
   renderTicketChartSvg(uid);
-  renderTicketBarometer(uid,ev,filledTickets,salesStartIdx,salesEndIdx,weeks,showDate,today);
+  renderTicketBarometer(uid,ev,filledTickets,salesStartIdx,salesEndIdx,weeks,showDate,today,prediction);
 }
 
 /* ── iEditSnap — 'Inne' in snapshot (Comps non-editable, comes from Listy Gości) ── */
