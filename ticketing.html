@@ -602,7 +602,7 @@ function renderMobileCards(){
   const rows=evs.filter(e=>{
     const isPast=new Date(e.date)<cutoff;
     return _activeTab==='past'?isPast:!isPast;
-  }).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  }).sort((a,b)=>_activeTab==='past'?(new Date(b.date)-new Date(a.date)):(new Date(a.date)-new Date(b.date)));
   const parseSnapDate=s=>{const p=s.split('.');return new Date(+p[2],+p[1]-1,+p[0]);};
   let html='';
   rows.forEach(ev=>{
