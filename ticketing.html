@@ -479,7 +479,7 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
   }
   .mobile-only .mc-name{font-size:14px;font-weight:600;color:var(--text);}
   .mobile-only .mc-date{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px;}
-  .mobile-only .mc-stats{display:flex;gap:14px;margin-top:9px;align-items:baseline;}
+  .mobile-only .mc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 10px;margin-top:9px;}
   .mobile-only .mc-stat-lbl{font-family:var(--mono);font-size:8px;letter-spacing:.1em;color:var(--text3);display:block;}
   .mobile-only .mc-stat-val{font-family:var(--mono);font-size:15px;color:var(--text);}
   .mobile-only .mc-lastcount{font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:7px;}
@@ -639,6 +639,9 @@ function renderMobileCards(){
       <div class="mc-stats">
         <div><span class="mc-stat-lbl">TOTAL</span><span class="mc-stat-val">${tot2}${arrow}</span></div>
         <div><span class="mc-stat-lbl">WRAPS</span><span class="mc-stat-val" style="color:${wCol}">${wHtml}</span></div>
+        <div><span class="mc-stat-lbl">TM</span><span class="mc-stat-val">${ev.tm||0}</span></div>
+        <div><span class="mc-stat-lbl">EBILET</span><span class="mc-stat-val">${eb2}</span></div>
+        <div><span class="mc-stat-lbl">INNE</span><span class="mc-stat-val">${ev.other||0}</span></div>
         <div><span class="mc-stat-lbl">PREDICT</span><span class="mc-stat-val">${predTxt}</span></div>
       </div>
       <div class="mc-lastcount">${lastCountTxt}</div>
