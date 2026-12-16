@@ -637,18 +637,18 @@ function renderMobileCards(){
       <div class="mc-name">${ev.name||''}</div>
       <div class="mc-date">${fd(ev.date)}${ev.eventTime?' '+ev.eventTime:''}${ev.venue?' · '+ev.venue:''}</div>
       <div class="mc-stats">
-        <div><span class="mc-stat-lbl">TOTAL</span><span class="mc-stat-val">${tot2}${arrow}</span></div>
+        <div><span class="mc-stat-lbl">TOTAL</span><span class="mc-stat-val" style="font-weight:700">${tot2}${arrow}</span></div>
         <div><span class="mc-stat-lbl">WRAPS</span><span class="mc-stat-val" style="color:${wCol}">${wHtml}</span></div>
-        <div><span class="mc-stat-lbl">TM</span><span class="mc-stat-val">${ev.tm||0}</span></div>
-        <div><span class="mc-stat-lbl">EBILET</span><span class="mc-stat-val">${eb2}</span></div>
-        <div><span class="mc-stat-lbl">INNE</span><span class="mc-stat-val">${ev.other||0}</span></div>
         <div><span class="mc-stat-lbl">PREDICT</span><span class="mc-stat-val">${predTxt}</span></div>
+        <div><span class="mc-stat-lbl">eBilet</span><span class="mc-stat-val">${eb2}</span></div>
+        <div><span class="mc-stat-lbl">Ticketmaster</span><span class="mc-stat-val">${ev.tm||0}</span></div>
+        <div><span class="mc-stat-lbl">Inne</span><span class="mc-stat-val">${ev.other||0}</span></div>
       </div>
       <div class="mc-lastcount">${lastCountTxt}</div>
       <button class="mc-count-btn" onclick="doCountOne('${ev.id}')">⊞ Zlicz sprzedaż</button>
     </div>`;
   });
-  host.innerHTML=html||'<div style="font-family:var(--mono);font-size:11px;color:var(--text3);text-align:center;padding:30px">Brak eventów</div>';
+  host.innerHTML=html||'<div style="font-family:var(--mono);font-size:11px;color:var(--text3);text-align:center;padding:30px">Ładowanie listy... W razie potrzeby przeładuj stronę.</div>';
 }
 
 /* ── RENDER TABLE (single table, 100% width) ── */
