@@ -494,7 +494,7 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
 <!-- FIREBASE -->
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import{getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc,getDocs}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import{getFirestore,collection,doc,onSnapshot,setDoc,deleteDoc,getDocs,query,where}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import{getAuth}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 const cfg={apiKey:"AIzaSyCUsvjkzYG3AVROysZh9BtN2_vagSSyMww",authDomain:"fourceplex-market.firebaseapp.com",projectId:"fourceplex-market",storageBucket:"fourceplex-market.firebasestorage.app",messagingSenderId:"300062366060",appId:"1:300062366060:web:0cf7bd4128bea35cc63b49"};
 const app=initializeApp(cfg);getAuth(app);const db=getFirestore(app);
@@ -508,12 +508,19 @@ onSnapshot(evCol,s=>{window._events=[];s.forEach(d=>window._events.push({id:d.id
 // ticketing_snapshots — jednorazowy odczyt; snapshoty zmieniają się raz/tydzień,
 // nie ma powodu na listener real-time obserwujący całą rosnącą kolekcję
 async function loadSnaps(){
-  const s=await getDocs(snapCol);
+  // tylko wtorki: ekran, historia, prognoza i backup używają wyłącznie wtorkowych countów,
+  // a cała kolekcja to tysiące odczytów przy każdym wejściu (dzienny limit Firestore)
+  const tue=[],d0=new Date(2026,3,14),end=new Date();
+  for(const d=new Date(d0);d<=end;d.setDate(d.getDate()+7))tue.push(`${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()}`);
+  const parts=[];for(let i=0;i<tue.length;i+=30)parts.push(tue.slice(i,i+30));
+  const s=(await Promise.all(parts.map(p=>getDocs(query(snapCol,where('date','in',p)))))).flatMap(q=>q.docs);
   window._snaps={};
   s.forEach(d=>{const x=d.data();if(!window._snaps[x.eventId])window._snaps[x.eventId]=[];window._snaps[x.eventId].push({id:d.id,...x});});
   renderTable();
 }
 window.reloadSnaps=loadSnaps;
+// wszystkie zliczenia jednego koncertu, także spoza wtorków (potrzebne przy usuwaniu)
+window._snapsOf=async id=>(await getDocs(query(snapCol,where('eventId','==',id)))).docs.map(d=>({id:d.id,...d.data()}));
 
 // ticketing_buyers — jednorazowy odczyt; dane kupujących (miasto/email z Ticketmastera),
 // zbierane przy zliczaniu, jeden dokument na event — nadpisywany przy każdym zliczeniu
@@ -567,7 +574,7 @@ function switchTab(t){
 async function confirmDelete(evId){
   const ev=window._events?.find(e=>e.id===evId);if(!ev)return;
   if(!await fpConfirm(`Event „${ev.name}" oraz wszystkie snapshoty zostaną trwale usunięte.`,'Usunąć event?'))return;
-  const snaps=window._snaps?.[evId]||[];
+  const snaps=await window._snapsOf(evId);
   for(const s of snaps){try{await window._deleteDoc(window._doc(window._db,'ticketing_snapshots',s.id));}catch(e){}}
   await window._deleteDoc(window._doc(window._db,'ticketing_events',evId));
   notify('Usunięto: '+ev.name);
@@ -1695,7 +1702,6 @@ window.addEventListener('DOMContentLoaded',()=>{
     const nm=document.getElementById('badge-name');
     if(nm)nm.textContent=name;
     updateStats();renderTable();
-    if(window.reloadSnaps)window.reloadSnaps();
   });
   setInterval(updateStats,60000);
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAllPanels();});
