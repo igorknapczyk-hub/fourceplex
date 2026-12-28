@@ -363,9 +363,10 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
 <script type="module">
 import{initializeApp,getApps}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import{getFirestore,collection,doc,onSnapshot,addDoc,setDoc,updateDoc,deleteDoc,serverTimestamp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import{getAuth}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
 const cfg={apiKey:"AIzaSyCUsvjkzYG3AVROysZh9BtN2_vagSSyMww",authDomain:"fourceplex-market.firebaseapp.com",projectId:"fourceplex-market",storageBucket:"fourceplex-market.firebasestorage.app",messagingSenderId:"300062366060",appId:"1:300062366060:web:0cf7bd4128bea35cc63b49"};
-const app=getApps().find(a=>a.name==='prod')||initializeApp(cfg,'prod');
+const app=getApps().find(a=>a.name==='[DEFAULT]')||initializeApp(cfg);getAuth(app);
 const db=getFirestore(app);
 const annCol=collection(db,'announcements');
 const updAnn=(id,d)=>updateDoc(doc(db,'announcements',id),d);

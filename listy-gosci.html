@@ -379,10 +379,11 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import{getFirestore,collection,doc,onSnapshot,addDoc,updateDoc,deleteDoc,query,where,serverTimestamp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import{getAuth}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
 /* ══ FIREBASE ══ */
 const cfg={apiKey:"AIzaSyCUsvjkzYG3AVROysZh9BtN2_vagSSyMww",authDomain:"fourceplex-market.firebaseapp.com",projectId:"fourceplex-market",storageBucket:"fourceplex-market.firebasestorage.app",messagingSenderId:"300062366060",appId:"1:300062366060:web:0cf7bd4128bea35cc63b49"};
-const app=initializeApp(cfg),db=getFirestore(app);
+const app=initializeApp(cfg);getAuth(app);const db=getFirestore(app);
 const showsCol=collection(db,'guest_shows');
 const addShow=(data)=>addDoc(showsCol,{...data,createdAt:serverTimestamp()});
 const updShow=(id,data)=>updateDoc(doc(db,'guest_shows',id),data);

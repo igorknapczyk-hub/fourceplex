@@ -552,6 +552,7 @@ if(typeof firebase!=='undefined'&&!firebase.apps.length)firebase.initializeApp({
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import { getAuth } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCUsvjkzYG3AVROysZh9BtN2_vagSSyMww",
@@ -563,6 +564,7 @@ const firebaseConfig = {
 };
 
 const fbApp = initializeApp(firebaseConfig);
+getAuth(fbApp);
 const db = getFirestore(fbApp);
 const artistsCol = collection(db, 'artists');
 const usersCol = collection(db, 'users');
