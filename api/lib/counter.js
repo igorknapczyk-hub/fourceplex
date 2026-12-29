@@ -122,6 +122,40 @@ export async function getTmSessionSafe() {
   try { return await getTmSession(); } catch { return null; }
 }
 
+// Jedno okno 31 dni z Ticketmastera, do trzech prób. Chwilowa awaria (sieć, 401, 429, 5xx, urwana odpowiedź)
+// zwraca null = "nie wiadomo", a nie pustą listę: brak miesiąca zaniżałby wynik i trafiał do historii countów.
+// Inne odpowiedzi 4xx traktujemy jak dotąd: brak sprzedaży w tym oknie.
+async function fetchTmPeriod(sessionId, period) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(
+        `${process.env.TM_URL}/reports/eventSales?apikey=${process.env.TM_API_KEY}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept':       'application/json',
+            'sessionId':    sessionId,
+            'marketCode':   process.env.TM_MARKET,
+          },
+          body: JSON.stringify({ from: period.from, to: period.to }),
+          signal: AbortSignal.timeout(25000),
+        }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        return Array.isArray(data) ? data : (data?.transactions ?? []);
+      }
+      if (![401, 408, 429].includes(res.status) && res.status < 500) return [];
+      console.warn(`[fetchTm] okno ${period.from}: HTTP ${res.status}, próba ${attempt}/3`);
+    } catch (err) {
+      console.warn(`[fetchTm] okno ${period.from}: ${err.message}, próba ${attempt}/3`);
+    }
+    if (attempt < 3) await new Promise(r => setTimeout(r, attempt * 1000));
+  }
+  return null;
+}
+
 export async function fetchTm(sessionId, eventName, eventDate, onSaleDate, altName, eventTime) {
   const pad = n => String(n).padStart(2, '0');
   const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} 00:00:00`;
@@ -137,28 +171,11 @@ export async function fetchTm(sessionId, eventName, eventDate, onSaleDate, altNa
     periods.push({ from: fmt(from), to: fmt(to) });
     cursor.setDate(cursor.getDate() - 31);
   }
-  const periodResults = await Promise.all(periods.map(async period => {
-    try {
-      const res = await fetch(
-        `${process.env.TM_URL}/reports/eventSales?apikey=${process.env.TM_API_KEY}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept':       'application/json',
-            'sessionId':    sessionId,
-            'marketCode':   process.env.TM_MARKET,
-          },
-          body: JSON.stringify({ from: period.from, to: period.to }),
-        }
-      );
-      if (!res.ok) return [];
-      const data = await res.json();
-      return Array.isArray(data) ? data : (data.transactions ?? []);
-    } catch {
-      return [];
-    }
-  }));
+  const periodResults = await Promise.all(periods.map(p => fetchTmPeriod(sessionId, p)));
+  if (periodResults.some(r => r === null)) {
+    console.warn(`[fetchTm] NIEPEŁNE dane TM dla "${eventName}" (${eventDate}) — zostaje poprzednia liczba.`);
+    return { tm: null, buyers: null };
+  }
   const allTrx = periodResults.flat();
   const target = new Date(eventDate);
   let tmTimeFieldMissingWarned = false;
@@ -217,7 +234,7 @@ export async function saveToFirebase(evId, ev, tm, eb, remains, ebCap, buyers) {
   // w Firestore była > 0 — to prawdopodobnie awaria API, zostaw poprzednią.
   const prevSnap = await evRef.get();
   const prev = prevSnap.exists ? prevSnap.data() : {};
-  const safeTm = (!tm || tm <= 0) && (prev.tm || 0) > 0 ? prev.tm : tm;
+  const safeTm = (!tm || tm <= 0) && (prev.tm || 0) > 0 ? prev.tm : (tm ?? 0);
   const safeEb = (!eb || eb <= 0) && (prev.eb || 0) > 0 ? prev.eb : eb;
   const fallbackUsed = safeTm !== tm || safeEb !== eb;
   console.log(`[saveToFirebase] ${ev.name || evId} — pobrane: tm=${tm} eb=${eb} | zapisane: tm=${safeTm} eb=${safeEb}${fallbackUsed ? ' ⚠ UŻYTO STAREJ WARTOŚCI (świeże dane puste/zero, poprzednie >0)' : ''}`);
@@ -229,8 +246,9 @@ export async function saveToFirebase(evId, ev, tm, eb, remains, ebCap, buyers) {
     tm: safeTm, eb: safeEb, remains, ebCap: ebCap || 0,
     updatedAt: now, updatedBy: 'auto', lastCountedAt: now,
   });
-  const d = new Date();
-  const dateStr = `${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()}`;
+  // data w Warszawie: count z ręki tuż po północy nie może nadpisać wczorajszego wpisu
+  const [y, m, day] = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Warsaw' }).split('-').map(Number);
+  const dateStr = `${day}.${m}.${y}`;
   const sid = `snap_${evId}_${dateStr.replace(/\./g,'_')}`;
   await db.collection('ticketing_snapshots').doc(sid).set({
     eventId: evId, eventName: ev.name, date: dateStr,
