@@ -1,3 +1,5 @@
+import { onlyTeam } from './lib/guard.js';
+
 const GRAPHQL_QUERY = `
 query($eventName: String) {
   sales(
@@ -73,6 +75,7 @@ function findAllMatchingEvents(items, eventDate) {
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Tylko POST' });
+  if (!await onlyTeam(req, res)) return;
   const { eventName, eventDate } = req.body || {};
   if (!eventName || !eventDate) return res.status(400).json({ error: 'Wymagane: eventName, eventDate' });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return res.status(400).json({ error: 'eventDate musi być YYYY-MM-DD' });

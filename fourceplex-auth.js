@@ -99,6 +99,17 @@ function signOut() {
   });
 }
 
+// Serwer Plexa odpowiada tylko zalogowanym: do każdego zapytania na /api/ dołączamy potwierdzenie logowania
+(function () {
+  const plain = window.fetch.bind(window);
+  const user = () => new Promise(ok => { const a = firebase.auth(); if (a.currentUser) return ok(a.currentUser); const off = a.onAuthStateChanged(u => { off(); ok(u); }); setTimeout(() => ok(a.currentUser), 8000); });
+  window.fetch = async function (input, init) {
+    if (typeof input !== 'string' || !input.startsWith('/api/')) return plain(input, init);
+    const go = async fresh => { const h = new Headers((init && init.headers) || {}); try { const u = await user(); if (u) h.set('Authorization', 'Bearer ' + await u.getIdToken(fresh)); } catch (e) { console.warn('[auth]', e); } return plain(input, Object.assign({}, init, { headers: h })); };
+    const r = await go(false); return r.headers.get('X-Plex-Login') === 'no' ? go(true) : r;
+  };
+})();
+
 // Eksport globalny
 window.getUserColor = getUserColor;
 window.getDisplayName = getDisplayName;

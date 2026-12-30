@@ -1,3 +1,5 @@
+import { onlyTeam } from './lib/guard.js';
+
 async function getSessionId() {
   const url = `${process.env.TM_URL}/reports/login?apikey=${process.env.TM_API_KEY}`;
   const password = Buffer.from(process.env.TM_PASSWORD).toString('base64');
@@ -62,6 +64,7 @@ function filterAndCount(transactions, eventName, eventDate) {
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Tylko POST' });
+  if (!await onlyTeam(req, res)) return;
   const { eventName, eventDate, onSaleDate } = req.body || {};
   if (!eventName || !eventDate) return res.status(400).json({ error: 'Wymagane: eventName, eventDate' });
   try {

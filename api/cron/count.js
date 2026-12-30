@@ -1,6 +1,8 @@
+import { onlyCron } from '../lib/guard.js';
 import { getDb, getEbiletToken, fetchEbilet, getTmSessionSafe, fetchTm, saveToFirebase } from '../lib/counter.js';
 
 export default async function handler(req, res) {
+  if (!onlyCron(req, res)) return;
   console.log('[count-cron] Start:', new Date().toISOString());
   try {
     const db = getDb();

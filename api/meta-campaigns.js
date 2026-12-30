@@ -1,3 +1,4 @@
+import { onlyTeam } from './lib/guard.js';
 // Kampanie z Meta Ads. Korzystają z tego stary i nowy Plex, dlatego dotychczasowe pola zostają bez zmian.
 // Wyniki i lista kampanii idą osobno i równolegle: szybciej, a na koncie jest już ponad 900 kampanii. Gdyby Meta odmówiła, czytamy po staremu, po 100.
 const DAY = 864e5, day = t => new Date(t).toISOString().slice(0, 10);
@@ -31,6 +32,7 @@ async function quick(account, token, when) {
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
+  if (!await onlyTeam(req, res)) return;
   const token = process.env.META_ACCESS_TOKEN, account = String(process.env.META_AD_ACCOUNT_ID || '').replace(/^act_/, '');
   if (!token || !account) return res.status(500).json({ error: 'Brak META_ACCESS_TOKEN lub META_AD_ACCOUNT_ID' });
   const search = String(req.query.search || '').trim().toLowerCase(), range = RANGES[req.query.range] ? req.query.range : '30d';

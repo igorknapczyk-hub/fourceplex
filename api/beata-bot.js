@@ -807,6 +807,8 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(200).send('Beata bot działa.');
   }
+  /* Bot nie sprawdza, kto pisze, a odpowiada danymi z Plexa. Do czasu zabezpieczenia jest wyłączony; włącza go BEATA_ON=1 na Vercelu. */
+  if (process.env.BEATA_ON !== '1') return res.status(200).json({ text: 'Beata ma przerwę. Dane znajdziesz w Plexie.' });
   const body = req.body || {};
 
   // Google Chat event — ma pole "type" (MESSAGE / ADDED_TO_SPACE itd.)

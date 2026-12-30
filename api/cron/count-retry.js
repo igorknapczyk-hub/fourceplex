@@ -1,3 +1,4 @@
+import { onlyCron } from '../lib/guard.js';
 import { getDb, getEbiletToken, fetchEbilet, getTmSessionSafe, fetchTm, saveToFirebase } from '../lib/counter.js';
 
 function isTodayWarsaw(ts) {
@@ -7,6 +8,7 @@ function isTodayWarsaw(ts) {
 }
 
 export default async function handler(req, res) {
+  if (!onlyCron(req, res)) return;
   console.log('[count-retry] Start:', new Date().toISOString());
   try {
     const db = getDb();

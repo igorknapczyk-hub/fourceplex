@@ -1,8 +1,10 @@
+import { onlyTeam } from './lib/guard.js';
 import { getEbiletToken, fetchEbilet, getTmSessionSafe, fetchTm, saveToFirebase } from './lib/counter.js';
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Tylko POST' });
+  if (!await onlyTeam(req, res)) return;
   const { events } = req.body || {};
   if (!events?.length) return res.status(400).json({ error: 'Brak eventów' });
   const [ebToken, tmSession] = await Promise.all([getEbiletToken(), getTmSessionSafe()]);

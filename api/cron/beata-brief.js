@@ -1,3 +1,4 @@
+import { onlyCron } from '../lib/guard.js';
 // api/cron/beata-brief.js
 // Scheduled briefy Beaty do pokoju PL Brief Room na Google Chat.
 // Harmonogram (vercel.json, UTC):
@@ -273,6 +274,7 @@ Podaj max 3 zdania: co warto poprawić lub zwrócić uwagę przed weekendem. Ża
 // ── Handler ───────────────────────────────────────────────────────────────────
 
 export default async function handler(req, res) {
+  if (!onlyCron(req, res, true)) return;
   if (req.method !== 'GET' && req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
